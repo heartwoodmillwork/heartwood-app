@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>My project | Heartwood Millwork</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--green:#1f3a2e;--cream:#f6efe0;--gold:#b8955a;--soft:#f1eee6;--ink:#18211c;--mut:#55615a;--line:#d8d6ca;--serif:"Cormorant Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.08;margin:0}
+.in{width:100%;max-width:1080px;margin:auto;padding-inline:20px}
+button,.btn{font:600 16px Archivo,system-ui,sans-serif;min-height:46px;padding:0 20px;border-radius:6px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.q{background:none;border-color:transparent;color:inherit;padding:0 10px}
+button:disabled{opacity:.6}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--green);color:var(--cream)}.top .in{display:flex;align-items:center;justify-content:space-between;min-height:64px}
+.logo{font:700 24px/1 var(--serif);letter-spacing:.02em}
+/* login */
+#login{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#login .art{background:var(--green);color:var(--cream);display:grid;place-items:center;padding:48px}
+#login .art svg{width:min(100%,420px)}
+#login form{align-self:center;padding:40px 24px;max-width:430px;width:100%;margin:auto;display:grid;gap:16px}
+#login h1{font-size:42px}#login p{margin:0;color:var(--mut)}
+label{display:grid;gap:6px;font-weight:600}input{font:400 17px Archivo,system-ui,sans-serif;padding:12px;border:1px solid #9aa39d;border-radius:6px;width:100%;color:var(--ink);background:#fff}
+.err{color:#a3261a!important;font-weight:600}
+@media(max-width:780px){#login{grid-template-columns:minmax(0,1fr);align-content:start}#login .art{padding:22px}#login .art svg{width:210px}}
+/* projeto */
+#app{flex:1}
+.pick{display:flex;gap:8px;overflow-x:auto;padding-top:20px}.pick button{flex:none;background:none;color:var(--ink);border-color:var(--line)}.pick button[aria-pressed=true]{background:var(--green);color:#fff}
+.hero{padding-block:34px 30px}.hero h1{font-size:clamp(36px,6vw,56px)}.hero p{margin:6px 0 0;color:var(--mut)}
+.now{background:var(--soft)}.now .in{padding-block:28px 32px}
+.now .big{display:flex;flex-wrap:wrap;gap:6px 40px;align-items:end;margin-bottom:24px}.now strong{font:700 38px/1.05 var(--serif);display:block}.now span{color:var(--mut)}
+ol.ph{list-style:none;margin:0;padding:0;display:flex}
+ol.ph li{flex:1;padding-top:26px;position:relative;font-size:14px;color:var(--mut);text-align:center}
+ol.ph li::before{content:"";position:absolute;top:8px;left:0;right:0;height:3px;background:#c9c6b8}
+ol.ph li:first-child::before{left:50%}ol.ph li:last-child::before{right:50%}
+ol.ph li::after{content:"";position:absolute;top:0;left:50%;width:19px;height:19px;margin-left:-9.5px;border-radius:50%;background:var(--soft);border:3px solid #c9c6b8}
+ol.ph .d::before,ol.ph .c::before{background:var(--green)}ol.ph .c:not(:last-child)::before{background:linear-gradient(90deg,var(--green) 50%,#c9c6b8 50%)}
+ol.ph .d::after{background:var(--green);border-color:var(--green)}ol.ph .c::after{background:var(--gold);border-color:var(--green)}ol.ph .c{color:var(--ink);font-weight:700}
+@media(max-width:760px){ol.ph{display:grid;gap:0}ol.ph li{text-align:left;padding:5px 0 5px 36px;font-size:16px}ol.ph li::before{left:9px!important;right:auto!important;width:3px;height:auto;top:0;bottom:0}ol.ph li:first-child::before{top:50%}ol.ph li:last-child::before{bottom:50%}ol.ph .c:not(:last-child)::before{background:linear-gradient(var(--green) 50%,#c9c6b8 50%)}ol.ph .c:first-child::before{background:#c9c6b8}ol.ph li::after{left:0;margin:0;top:8px}}
+.three{background:var(--green);color:var(--cream)}.three .in{padding-block:26px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}.three h2{font-size:32px}.three p{margin:4px 0 0;color:#d9d3c2}.three .btn{background:var(--cream);color:var(--green)}
+.ups{padding-block:40px 56px}.ups h2{font-size:36px;margin-bottom:18px}
+.up{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 28px;padding:22px 0;border-top:1px solid var(--line)}@media(max-width:640px){.up{grid-template-columns:minmax(0,1fr)}}
+.up time{color:var(--mut)}.up h3{font-size:25px}.up p{margin:6px 0 0;white-space:pre-wrap;max-width:68ch}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+.phs button{padding:0;border:0;background:#e6e2d6;aspect-ratio:4/3;overflow:hidden;border-radius:6px;min-height:0;color:var(--mut);font-size:14px}.phs img{width:100%;height:100%;object-fit:cover;display:block}
+dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}dialog::backdrop{background:#0c130fe6}dialog img{max-width:96vw;max-height:84vh;display:block;border-radius:6px}dialog button{margin-top:10px;background:#fff;color:var(--green)}
+footer{background:var(--soft);color:var(--mut);font-size:15px}footer .in{padding-block:22px}footer a{color:var(--green)}
+#wait{flex:1;display:grid;place-items:center;color:var(--mut);padding:60px}
+</style></head><body>
+<div class="top"><div class="in"><span class="logo">Heartwood Millwork</span><button class="q" id="out" hidden>Sign out</button></div></div>
+<main id="login" hidden><div class="art"><svg viewBox="0 0 420 330" fill="none" stroke="#f6efe0" stroke-width="2.5" aria-hidden="true"><path d="M10 320H410M30 320V40H390V320M24 40H396M20 28H400V40H20Z"/><path d="M30 180H390M30 190H390" /><g stroke="#c9a76b"><rect x="44" y="54" width="70" height="112"/><rect x="122" y="54" width="70" height="112"/><rect x="228" y="54" width="70" height="112"/><rect x="306" y="54" width="70" height="112"/><rect x="53" y="63" width="52" height="94"/><rect x="131" y="63" width="52" height="94"/><rect x="237" y="63" width="52" height="94"/><rect x="315" y="63" width="52" height="94"/></g><rect x="44" y="202" width="100" height="26"/><rect x="44" y="234" width="100" height="34"/><rect x="44" y="274" width="100" height="36"/><rect x="152" y="202" width="116" height="108"/><rect x="172" y="236" width="76" height="50"/><path d="M160 218H260M80 215H108M80 251H108M80 292H108"/><rect x="276" y="202" width="48" height="108"/><rect x="332" y="202" width="48" height="108"/><path d="M316 214V240M340 214V240"/></svg></div>
+<form id="f"><h1>Your project, step by step</h1><p>Sign in with the email and Client ID from your invitation.</p><label>Email<input id="em" type="email" autocomplete="email" required></label><label>Client ID<input id="cid" placeholder="HM12345678" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label><p class="err" id="err" role="alert" hidden></p><button id="go">Open my project</button><p>Can't find your Client ID? Call 781-588-2034.</p></form></main>
+<div id="wait" role="status">Opening your project…</div>
+<main id="app" hidden></main>
+<footer><div class="in">Heartwood Millwork, <a href="tel:+17815882034">781-588-2034</a>, <a href="mailto:millworkheartwood@gmail.com">millworkheartwood@gmail.com</a></div></footer>
+<dialog id="dlg"><img id="big" alt="Project photo, enlarged"><button id="dx">Close</button></dialog>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbwogqmxck3nu3hj4rDHCymybE535RBU017rDK6BALVLkw-Z6dGJnNQYaxG3jfyp2jiKEQ/exec',$=i=>document.getElementById(i),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const KEY='hwPortal';let ses='';try{ses=localStorage.getItem(KEY)||''}catch(e){}
+const keep=v=>{ses=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+const call=async(fn,...args)=>{let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});j=await r.json()}catch(e){throw new Error('We could not connect. Check your internet and try again.')}if(!j.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j.res};
+const view=v=>{for(const k of['login','wait','app'])$(k).hidden=k!==v;$('out').hidden=v!=='app'};
+const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):s};
+let D,cur=0;
+const io=new IntersectionObserver(es=>es.forEach(async x=>{if(!x.isIntersecting)return;io.unobserve(x.target);const b=x.target;try{const a=await call('portalAsset',ses,b.dataset.p,b.dataset.k);const u='data:'+a.mime+';base64,'+a.b64;b.replaceChildren(E('img',{src:u,alt:'Photo of your project'}));b.onclick=()=>{$('big').src=u;$('dlg').showModal()}}catch(e){b.textContent='Photo unavailable'}}),{rootMargin:'300px'});
+function draw(){
+ const p=D.projects[cur],i=p.phases.indexOf(p.phase),a=$('app');a.replaceChildren();
+ if(D.projects.length>1)a.append(E('div',{className:'in'},E('div',{className:'pick'},...D.projects.map((q,k)=>{const b=E('button',{textContent:q.title,onclick(){cur=k;draw()}});b.setAttribute('aria-pressed',k===cur);return b}))));
+ a.append(E('section',{className:'hero in'},E('h1',{textContent:p.title}),E('p',{textContent:[p.address,D.name].filter(Boolean).join(', for ')})));
+ const big=E('div',{className:'big'},E('div',{},E('span',{textContent:'Current phase'}),E('strong',{textContent:p.phase})));if(p.eta)big.append(E('div',{},E('span',{textContent:'Next date'}),E('strong',{textContent:p.eta})));
+ a.append(E('section',{className:'now'},E('div',{className:'in'},big,E('ol',{className:'ph'},...p.phases.map((x,k)=>{const l=E('li',{textContent:x,className:k<i||(k===i&&k===p.phases.length-1)?'d':k===i?'c':''});if(k===i)l.setAttribute('aria-current','step');return l})))));
+ if(p.has3d)a.append(E('section',{className:'three'},E('div',{className:'in'},E('div',{},E('h2',{textContent:'See it in 3D'}),E('p',{textContent:'Realistic picture, 360 view, 3D model, drawings and what changed.'})),E('a',{className:'btn',href:'view.html?p='+encodeURIComponent(p.id),textContent:'Open the 3D view'}))));
+ const u=E('section',{className:'ups in'},E('h2',{textContent:'Updates'}));if(!p.updates.length)u.append(E('p',{textContent:'Your first update will show up here, and we will email you when it does.'}));
+ for(const x of p.updates){const c=E('div',{},E('h3',{textContent:x.phase}));if(x.text)c.append(E('p',{textContent:x.text}));if(x.photos.length){c.append(E('div',{className:'phs'},...x.photos.map(k=>{const b=E('button',{textContent:'Loading…',ariaLabel:'Enlarge photo'});b.dataset.p=p.id;b.dataset.k=k;io.observe(b);return b})))}u.append(E('article',{className:'up'},E('time',{textContent:day(x.when)}),c))}
+ a.append(u);view('app')}
+async function load(){view('wait');try{D=await call('portalData',ses);draw()}catch(e){if(/SESSION/.test(e.message)){keep('');view('login')}else{$('wait').replaceChildren(E('div',{},E('p',{textContent:e.message}),E('button',{textContent:'Try again',onclick:load})))}}}
+$('f').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;$('go').disabled=true;$('go').textContent='Opening…';try{keep((await call('portalLogin',$('em').value,$('cid').value)).session);await load()}catch(x){$('err').textContent=x.message;$('err').hidden=false}$('go').disabled=false;$('go').textContent='Open my project'};
+$('out').onclick=()=>{keep('');location.reload()};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+ses?load():view('login');
+}
+</script></body></html>

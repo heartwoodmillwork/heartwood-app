@@ -181,7 +181,8 @@
       <button class="primary" id="saveBtn">Salvar</button>
       <button id="closeBtn">✕</button>
     </div>
-    <div class="ptabs hidden" id="ptabs"><button type="button" data-pt="lead" class="on">📋 Lead</button><button type="button" data-pt="job">🔨 Trabalho</button></div>
+    <div class="ptabs hidden" id="ptabs"><button type="button" data-pt="lead" class="on">📋 Lead</button><button type="button" data-pt="job">🔨 Trabalho</button><button type="button" data-pt="portal">👤 Portal do cliente</button></div>
+    <div class="hidden" id="tabPortal"></div>
     <div class="sec" id="formSec"><div class="grid" id="form"></div></div>
     <div id="extra">
       <div id="tabJob" class="hidden">
@@ -1072,7 +1073,7 @@ function run(fn) {
     r[fn].apply(r, args);
   });
 }
-function api(fn) { var a = [].slice.call(arguments, 1); return run.apply(null, [fn, S.pin].concat(/^(getBoard|getLead|checkPin|getSceneTeam)$/.test(fn) ? a : [S.user].concat(a))); }
+function api(fn) { var a = [].slice.call(arguments, 1); return run.apply(null, [fn, S.pin].concat(/^(getBoard|getLead|checkPin|getSceneTeam|portalInfo)$/.test(fn) ? a : [S.user].concat(a))); }
 function pubUrl(token) { return BOOT.appUrl + '?p=' + token; }
 function upsert(l) {
   var i = S.leads.findIndex(function (x) { return x.id === l.id; });
@@ -1492,9 +1493,76 @@ document.addEventListener('input', function (e) { if (e.target.id === 'prFin') {
 function setTab(t) {
   S.tab = t;
   [].forEach.call(document.querySelectorAll('#ptabs button'), function (b) { b.classList.toggle('on', b.dataset.pt === t); });
-  $('#formSec').classList.toggle('hidden', t === 'job'); $('#tabLead').classList.toggle('hidden', t === 'job'); $('#tabJob').classList.toggle('hidden', t !== 'job');
+  $('#formSec').classList.toggle('hidden', t !== 'lead'); $('#tabLead').classList.toggle('hidden', t !== 'lead'); $('#tabJob').classList.toggle('hidden', t !== 'job');
+  $('#extra').classList.toggle('hidden', !S.cur || t === 'portal'); $('#tabPortal').classList.toggle('hidden', t !== 'portal');
+  if (t === 'portal' && S.cur) PORTAL.open(S.cur);
   if (t === 'job' && S.cur) loadRooms();
 }
+
+/* ---------- Portal do cliente ---------- */
+var PORTAL = (function () {
+  var id = null, D = null, busy = false, pend = [];
+  function el() { return $('#tabPortal'); }
+  function open(x) {
+    id = x; D = null; pend = []; el().innerHTML = '<div class="sec muted">Carregando o portal…</div>';
+    api('portalInfo', x).then(function (d) { if (x === id) { D = d; draw(); } }).catch(function () { if (x === id) el().innerHTML = '<div class="sec muted">Não consegui abrir o portal deste lead.</div>'; });
+  }
+  function draw() {
+    var p = D.p, h = '';
+    if (!p || !p.on) {
+      el().innerHTML = '<div class="sec"><h4>Portal do cliente</h4><p>' + (p ? 'O portal está pausado. O cliente não consegue entrar.' : 'Quando o cliente fechar o trabalho, libere o portal. Nenhum email sai nesta hora.') + '</p><p class="muted">Email do lead: ' + esc(D.email || 'falta preencher na aba Lead') + '</p><button class="primary" data-po="on">' + (p ? 'Reativar o portal' : 'Liberar o portal') + '</button></div>';
+      return;
+    }
+    h += '<div class="sec"><h4>Acesso do cliente</h4><p>Email: <b>' + esc(p.email) + '</b><br>Client ID: <b>' + esc(p.cid) + '</b><br><span class="muted">' + (p.invited ? 'Convite enviado em ' + esc(p.invited) : 'Convite ainda não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span></p>' +
+      '<button class="primary" data-po="invite">' + (p.invited ? 'Reenviar convite por email' : 'Enviar convite por email') + '</button> <a class="btn" href="' + esc(D.url) + '" target="_blank">Abrir a tela do cliente</a> <button data-po="off">Pausar o portal</button></div>';
+    h += '<div class="sec"><h4>Publicar para o cliente</h4><div class="grid"><label>Fase que o cliente vê<select id="poPhase">' + D.phases.map(function (f) { return '<option' + (f === p.phase ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Próxima data (opcional)<input id="poEta" maxlength="60" placeholder="ex.: Installation, week of Jan 18" value="' + esc(p.eta) + '"></label>' +
+      '<label class="full">Mensagem em inglês (o cliente lê exatamente isto)<textarea id="poText" rows="4" maxlength="2000" placeholder="Your doors are out of the paint booth and look great."></textarea></label>' +
+      '<label class="full">Fotos da produção<input type="file" id="poPics" accept="image/*" multiple></label></div><div id="poPrev" class="files"></div>' +
+      '<p><label><input type="checkbox" id="poMail" checked> Avisar o cliente por email</label></p><button class="primary" data-po="pub">Publicar</button> <span class="muted" id="poSt"></span></div>';
+    h += '<div class="sec"><h4>3D e desenhos</h4><p>' + (D.has3d ? 'O cliente já vê o 3D deste projeto. Para trocar a versão, suba o pacote novo.' : 'Suba o pacote 3D (.zip) que o Claude gera a partir do Mozaik.') + '</p><input type="file" id="poZip" accept=".zip"> <span class="muted" id="poZs"></span></div>';
+    h += '<div class="sec"><h4>Já publicado</h4>' + (D.updates.length ? D.updates.map(function (u) { return '<p><b>' + esc(u.phase) + '</b> <span class="muted">' + esc(u.when) + ' · ' + esc(u.by) + (u.mailed ? ' · email enviado' : ' · sem email') + '</span><br><span style="white-space:pre-wrap">' + esc(u.text) + '</span>' + (u.photos.length ? '<br><span class="muted">' + u.photos.length + (u.photos.length > 1 ? ' fotos' : ' foto') + '</span>' : '') + ' <button data-po="del" data-u="' + esc(u.uid) + '">Tirar do portal</button></p>'; }).join('') : '<p class="muted">Nada publicado ainda.</p>') + '</div>';
+    el().innerHTML = h;
+  }
+  function lock(b) { busy = b; [].forEach.call(el().querySelectorAll('button'), function (x) { x.disabled = b; }); }
+  async function act(fn, args, ok) {
+    if (busy) return; var x = id; lock(true);
+    try { var d = await api.apply(null, [fn, x].concat(args || [])); if (x !== id) return; D = d; pend = []; draw(); toast(d.warn || ok, !!d.warn); } catch (e) { } finally { lock(false); }
+  }
+  async function publish() {
+    if (busy) return; var x = id, st = $('#poSt'), o = { phase: $('#poPhase').value, eta: $('#poEta').value.trim(), text: $('#poText').value.trim(), notify: $('#poMail').checked, photos: [] };
+    lock(true);
+    try {
+      for (var i = 0; i < pend.length; i++) { st.textContent = 'Enviando foto ' + (i + 1) + ' de ' + pend.length + '…'; if (!pend[i].fid) pend[i].fid = (await api('portalUpload', x, 'foto.jpg', 'image/jpeg', await shrinkBlob(pend[i].file, 1600), 'foto')).id; o.photos.push(pend[i].fid); }
+      st.textContent = 'Publicando…';
+      var d = await api('portalPublish', x, o); if (x !== id) return;
+      D = d; pend = []; draw(); toast(d.warn || (o.notify ? 'Publicado e email enviado' : 'Publicado sem email'), !!d.warn);
+    } catch (e) { st.textContent = 'Não publicou: ' + ((e && e.message) || e); } finally { lock(false); }
+  }
+  async function zip(f) {
+    if (busy || !f) return; var x = id, st = $('#poZs'); lock(true);
+    try {
+      var z = await JSZip.loadAsync(f), M = { json: 'application/json', jpg: 'image/jpeg', webp: 'image/webp' }, OK = /^(project|model)\.json$|^light\.webp$|^(pano|oak|floor|quartz|render-r1|render-r2)\.jpg$/;
+      var L = Object.keys(z.files).filter(function (n) { return !z.files[n].dir && OK.test(n.split('/').pop()); }), names = L.map(function (n) { return n.split('/').pop(); });
+      if (names.indexOf('project.json') < 0 || names.indexOf('model.json') < 0) throw new Error('este .zip não é um pacote 3D do portal');
+      for (var i = 0; i < L.length; i++) { st.textContent = 'Enviando ' + (i + 1) + ' de ' + L.length + '…'; await api('portalUpload', x, names[i], M[names[i].split('.').pop()], await z.files[L[i]].async('base64'), '3d'); }
+      D = await api('portalInfo', x); if (x === id) { draw(); toast('3D no portal'); }
+    } catch (e) { st.textContent = 'Não subiu: ' + ((e && e.message) || e); } finally { lock(false); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-po]'); if (!b || busy) return; var k = b.dataset.po;
+    if (k === 'on') act('portalEnable', [true], 'Portal liberado');
+    else if (k === 'off') { if (confirm('Pausar o portal? O cliente deixa de conseguir entrar.')) act('portalEnable', [false], 'Portal pausado'); }
+    else if (k === 'invite') { if (confirm('Enviar o convite para ' + D.p.email + '?')) act('portalInvite', [], 'Convite enviado'); }
+    else if (k === 'del') { if (confirm('Tirar esta atualização do portal?')) act('portalRemove', [b.dataset.u], 'Removido'); }
+    else if (k === 'pub') { if (!$('#poMail').checked || confirm('Publicar e enviar email para ' + D.p.email + '?')) publish(); }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'poPics') { pend = [].slice.call(e.target.files, 0, 20).map(function (f) { return { file: f }; }); $('#poPrev').innerHTML = pend.map(function (p) { return '<a><img src="' + URL.createObjectURL(p.file) + '"></a>'; }).join(''); }
+    if (e.target.id === 'poZip') zip(e.target.files[0]);
+  });
+  return { open: open };
+})();
 function loadRooms() {
   if (!S.moz) { $('#roomBar').innerHTML = ''; $('#roomView').innerHTML = ''; $('#propSec').classList.add('hidden'); return; }
   if (S.scene) { drawRooms(); return; }
