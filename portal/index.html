@@ -43,6 +43,14 @@ ol.ph .d::after{background:var(--green);border-color:var(--green)}ol.ph .c::afte
 .phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
 .phs button{padding:0;border:0;background:#e6e2d6;aspect-ratio:4/3;overflow:hidden;border-radius:6px;min-height:0;color:var(--mut);font-size:14px}.phs img{width:100%;height:100%;object-fit:cover;display:block}
 dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}dialog::backdrop{background:#0c130fe6}dialog img{max-width:96vw;max-height:84vh;display:block;border-radius:6px}dialog button{margin-top:10px;background:#fff;color:var(--green)}
+#msgs .in{border-bottom:1px solid var(--line)}#msgs>.in>p a{color:var(--green)}#msgs .in{padding-block:36px 40px}#msgs h2{font-size:36px}#msgs .in>p{margin:6px 0 18px;color:var(--mut)}
+.th{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow-y:auto;padding:4px 2px 18px}
+.m{max-width:min(78%,560px);align-self:flex-start}.m.me{align-self:flex-end}.m small{display:block;color:var(--mut);margin:0 4px 4px;font-size:14px}.m.me small{text-align:right}
+.m div.b{background:var(--soft);border-radius:4px 14px 14px 14px;padding:11px 15px;white-space:pre-wrap;overflow-wrap:anywhere}.m.me div.b{background:var(--green);color:#fff;border-radius:14px 4px 14px 14px}
+.m .phs{display:flex;flex-wrap:wrap;margin-top:8px}.m .phs button{width:130px}.m.me .phs{justify-content:flex-end}
+.cmp{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:10px}.cmp textarea{font:400 17px/1.45 Archivo,system-ui,sans-serif;width:100%;min-height:84px;border:1px solid #9aa39d;border-radius:6px;padding:11px;resize:vertical;color:var(--ink);background:#fff}
+.cmp .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cmp .r .sp{flex:1}.cmp button.alt{background:#fff;color:var(--green)}.cmp .tn{display:flex;gap:8px;flex-wrap:wrap}.cmp .tn img{width:76px;height:58px;object-fit:cover;border-radius:5px;display:block}
+.new{display:inline-block;margin-top:14px;background:var(--gold);color:#18211c;font-weight:600;padding:9px 16px;border-radius:6px;text-decoration:none}
 footer{background:var(--soft);color:var(--mut);font-size:15px}footer .in{padding-block:22px}footer a{color:var(--green)}
 #wait{flex:1;display:grid;place-items:center;color:var(--mut);padding:60px}
 </style></head><body>
@@ -60,19 +68,36 @@ const KEY='hwPortal';let ses='';try{ses=localStorage.getItem(KEY)||''}catch(e){}
 const keep=v=>{ses=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
 const call=async(fn,...args)=>{let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});j=await r.json()}catch(e){throw new Error('We could not connect. Check your internet and try again.')}if(!j.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j.res};
 const view=v=>{for(const k of['login','wait','app'])$(k).hidden=k!==v;$('out').hidden=v!=='app'};
+const small=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82).split(',')[1])};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That file is not a photo we can open.'))};i.src=u});
+const clock=s=>{const m=/ (\d\d):(\d\d)/.exec(s);if(!m)return'';const h=+m[1];return', '+(h%12||12)+':'+m[2]+(h<12?' AM':' PM')};
+const pic=(pid,k)=>{const b=E('button',{textContent:'Loading…',ariaLabel:'Enlarge photo'});b.dataset.p=pid;b.dataset.k=k;io.observe(b);return b};
+let poll,TX={};
+function chat(p){
+ const th=E('div',{className:'th'}),ta=E('textarea',{id:'mt',maxLength:3000,placeholder:'Ask a question or tell us something about your project',value:(TX[p.id]||{}).t||''}),er=E('p',{className:'err',hidden:true}),tn=E('div',{className:'tn'}),fi=E('input',{type:'file',accept:'image/*',multiple:true,hidden:true}),go=E('button',{textContent:'Send message'}),at=E('button',{className:'alt',type:'button',textContent:'Add photos',onclick:()=>fi.click()});
+ ta.setAttribute('aria-label','Your message');er.setAttribute('role','alert');let ph=[],uid='',last=null,busy=false;
+ const fail=e=>{if(/SESSION/.test(e.message)){keep('');view('login');return}er.textContent=e.message;er.hidden=false};
+ const list=ms=>{const sig=JSON.stringify(ms);if(sig===last)return;last=sig;th.replaceChildren(...(ms.length?ms.map(m=>{const x=E('div',{className:'m'+(m.side==='client'?' me':'')},E('small',{textContent:(m.side==='client'?'You':m.by+', Heartwood')+', '+day(m.when)+clock(m.when)}));if(m.text)x.append(E('div',{className:'b',textContent:m.text}));if(m.photos.length)x.append(E('div',{className:'phs'},...m.photos.map(k=>pic(p.id,k))));return x}):[E('p',{textContent:'No messages yet. Write the first one below.'})]));th.scrollTop=th.scrollHeight};
+ const get=async()=>{if(busy||document.hidden||!th.isConnected)return;try{const ms=await call('portalMessages',ses,p.id);if(!busy)list(ms)}catch(e){if(/SESSION/.test(e.message)||last===null)fail(e)}};
+ const thumbs=()=>tn.replaceChildren(...ph.map(x=>E('img',{src:'data:image/jpeg;base64,'+x,alt:'Photo to send'})),...(ph.length?[E('button',{className:'alt',type:'button',textContent:'Remove photos',onclick(){ph=[];uid='';thumbs()}})]:[]));
+ fi.onchange=async()=>{er.hidden=true;try{for(const f of[...fi.files].slice(0,4-ph.length))ph.push(await small(f));if(fi.files.length>4)throw new Error('You can send up to 4 photos at a time.')}catch(e){fail(e)}fi.value='';uid='';thumbs()};
+ ta.oninput=()=>{uid='';TX[p.id]={t:ta.value}};
+ go.onclick=async()=>{if(!ta.value.trim()&&!ph.length){fail(new Error('Write a message first.'));return}er.hidden=true;busy=go.disabled=ta.disabled=true;go.textContent='Sending…';uid=uid||Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
+  try{const ms=await call('portalSend',ses,p.id,uid,ta.value,ph);ta.value='';delete TX[p.id];ph=[];uid='';thumbs();list(ms)}catch(e){fail(e)}busy=go.disabled=ta.disabled=false;go.textContent='Send message'};
+ const s=E('section',{id:'msgs'},E('div',{className:'in'},E('h2',{textContent:'Messages'}),E('p',{},'Write to our office here. For anything urgent, call ',E('a',{href:'tel:+17815882034',textContent:'781-588-2034'}),'.'),th,E('div',{className:'cmp'},ta,tn,er,E('div',{className:'r'},at,fi,E('span',{className:'sp'}),go))));
+ clearInterval(poll);const seen=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){seen.disconnect();get();poll=setInterval(get,45000)}});seen.observe(s);return s}
 const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):s};
 let D,cur=0;
 const io=new IntersectionObserver(es=>es.forEach(async x=>{if(!x.isIntersecting)return;io.unobserve(x.target);const b=x.target;try{const a=await call('portalAsset',ses,b.dataset.p,b.dataset.k);const u='data:'+a.mime+';base64,'+a.b64;b.replaceChildren(E('img',{src:u,alt:'Photo of your project'}));b.onclick=()=>{$('big').src=u;$('dlg').showModal()}}catch(e){b.textContent='Photo unavailable'}}),{rootMargin:'300px'});
 function draw(){
  const p=D.projects[cur],i=p.phases.indexOf(p.phase),a=$('app');a.replaceChildren();
  if(D.projects.length>1)a.append(E('div',{className:'in'},E('div',{className:'pick'},...D.projects.map((q,k)=>{const b=E('button',{textContent:q.title,onclick(){cur=k;draw()}});b.setAttribute('aria-pressed',k===cur);return b}))));
- a.append(E('section',{className:'hero in'},E('h1',{textContent:p.title}),E('p',{textContent:[p.address,D.name].filter(Boolean).join(', for ')})));
+ a.append(E('section',{className:'hero in'},E('h1',{textContent:p.title}),E('p',{textContent:[p.address,D.name].filter(Boolean).join(', for ')}),...(p.unread?[E('a',{className:'new',href:'#msgs',textContent:p.unread>1?p.unread+' new messages':'1 new message'})]:[])));
  const big=E('div',{className:'big'},E('div',{},E('span',{textContent:'Current phase'}),E('strong',{textContent:p.phase})));if(p.eta)big.append(E('div',{},E('span',{textContent:'Next date'}),E('strong',{textContent:p.eta})));
  a.append(E('section',{className:'now'},E('div',{className:'in'},big,E('ol',{className:'ph'},...p.phases.map((x,k)=>{const l=E('li',{textContent:x,className:k<i||(k===i&&k===p.phases.length-1)?'d':k===i?'c':''});if(k===i)l.setAttribute('aria-current','step');return l})))));
  if(p.has3d)a.append(E('section',{className:'three'},E('div',{className:'in'},E('div',{},E('h2',{textContent:'See it in 3D'}),E('p',{textContent:'Realistic picture, 360 view, 3D model, drawings and what changed.'})),E('a',{className:'btn',href:'view.html?p='+encodeURIComponent(p.id),textContent:'Open the 3D view'}))));
  const u=E('section',{className:'ups in'},E('h2',{textContent:'Updates'}));if(!p.updates.length)u.append(E('p',{textContent:'Your first update will show up here, and we will email you when it does.'}));
- for(const x of p.updates){const c=E('div',{},E('h3',{textContent:x.phase}));if(x.text)c.append(E('p',{textContent:x.text}));if(x.photos.length){c.append(E('div',{className:'phs'},...x.photos.map(k=>{const b=E('button',{textContent:'Loading…',ariaLabel:'Enlarge photo'});b.dataset.p=p.id;b.dataset.k=k;io.observe(b);return b})))}u.append(E('article',{className:'up'},E('time',{textContent:day(x.when)}),c))}
- a.append(u);view('app')}
+ for(const x of p.updates){const c=E('div',{},E('h3',{textContent:x.phase}));if(x.text)c.append(E('p',{textContent:x.text}));if(x.photos.length){c.append(E('div',{className:'phs'},...x.photos.map(k=>pic(p.id,k))))}u.append(E('article',{className:'up'},E('time',{textContent:day(x.when)}),c))}
+ a.append(chat(p),u);view('app')}
 async function load(){view('wait');try{D=await call('portalData',ses);draw()}catch(e){if(/SESSION/.test(e.message)){keep('');view('login')}else{$('wait').replaceChildren(E('div',{},E('p',{textContent:e.message}),E('button',{textContent:'Try again',onclick:load})))}}}
 $('f').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;$('go').disabled=true;$('go').textContent='Opening…';try{keep((await call('portalLogin',$('em').value,$('cid').value)).session);await load()}catch(x){$('err').textContent=x.message;$('err').hidden=false}$('go').disabled=false;$('go').textContent='Open my project'};
 $('out').onclick=()=>{keep('');location.reload()};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};

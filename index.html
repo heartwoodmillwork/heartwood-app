@@ -135,6 +135,13 @@
     #printArea { display:block !important; }
     #printArea img { display:block; }
   }
+  .msgb { margin-top:6px; background:#1f3a2e; color:#fff; border-radius:5px; padding:3px 8px; font-size:12px; font-weight:600; }
+  .mth { max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+  .mm { max-width:82%; align-self:flex-start; } .mm.me { align-self:flex-end; } .mm > div { background:#f1ebe2; border-radius:8px; padding:8px 11px; white-space:pre-wrap; overflow-wrap:anywhere; } .mm.me > div { background:#dfe9e1; }
+  .mm small { color:var(--muted); font-size:12px; display:block; margin:2px 4px; } .mm .orig { white-space:pre-wrap; }
+  .mph { padding:0; border:0; margin:6px 6px 0 0; background:#eee5d9; min-width:110px; min-height:60px; overflow:hidden; } .mph img { height:92px; display:block; }
+  .mrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; } #poMsgs textarea { width:100%; margin-top:4px; }
+  .mlb { position:fixed; inset:0; background:rgba(20,14,8,.88); z-index:60; display:grid; place-items:center; cursor:zoom-out; } .mlb img { max-width:94vw; max-height:92vh; }
 </style>
 </head>
 <body>
@@ -1073,7 +1080,7 @@ function run(fn) {
     r[fn].apply(r, args);
   });
 }
-function api(fn) { var a = [].slice.call(arguments, 1); return run.apply(null, [fn, S.pin].concat(/^(getBoard|getLead|checkPin|getSceneTeam|portalInfo)$/.test(fn) ? a : [S.user].concat(a))); }
+function api(fn) { var a = [].slice.call(arguments, 1); return run.apply(null, [fn, S.pin].concat(/^(getBoard|getLead|checkPin|getSceneTeam|portalInfo|msgList|msgPending|msgTranslate|msgPhoto)$/.test(fn) ? a : [S.user].concat(a))); }
 function pubUrl(token) { return BOOT.appUrl + '?p=' + token; }
 function upsert(l) {
   var i = S.leads.findIndex(function (x) { return x.id === l.id; });
@@ -1262,8 +1269,8 @@ function doLogin() {
 /* ---------- Board ---------- */
 function load() {
   return api('getBoard').then(function (d) {
-    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; render();
-    if (BOOT.leadId && !S.opened) { S.opened = true; openLead(BOOT.leadId); }
+    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; render(); MSG.pending();
+    if (BOOT.leadId && !S.opened) { S.opened = true; if (/[?&]t=portal(&|$)/.test(location.search)) S.tab = 'portal'; openLead(BOOT.leadId); }
   });
 }
 function urgClass(u) { return { 'Alta': 'alta', 'Média': 'media', 'Baixa': 'baixa' }[u] || ''; }
@@ -1499,13 +1506,76 @@ function setTab(t) {
   if (t === 'job' && S.cur) loadRooms();
 }
 
+/* ---------- Mensagens do cliente (so PIN do office) ---------- */
+var MSG = (function () {
+  var id = null, on = false, pics = [], busy = false, imgs = {}, open_ = {};
+  function box() { return $('#poMsgs'); }
+  function off() { return S.role === 'office'; }
+  function pending() { if (!off()) { open_ = {}; badges(); return; } api('msgPending').then(function (d) { open_ = d || {}; badges(); }).catch(function () { }); }
+  function badges() {
+    [].forEach.call(document.querySelectorAll('#board .card'), function (c) {
+      var n = open_[c.dataset.id], b = c.querySelector('.msgb');
+      if (b) b.remove(); if (n) c.insertAdjacentHTML('beforeend', '<div class="msgb">💬 ' + n + (n > 1 ? ' mensagens sem resposta' : ' mensagem sem resposta') + '</div>');
+    });
+  }
+  function open(x, d, keep) {
+    var same = keep && x === id && on === !!d.p.on && $('#mTh'); on = !!d.p.on; id = x; if (same) return;
+    pics = []; busy = false;
+    if (!d.office) { box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><p class="muted">Só quem entra com o PIN do office vê e responde.</p></div>'; return; }
+    box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><div id="mTh" class="mth"><span class="muted">Carregando…</span></div>' + (on ?
+      '<label class="muted" for="mPt">Sua resposta em português</label><textarea id="mPt" rows="3" maxlength="3000"></textarea>' +
+      '<div class="mrow"><button data-ms="tr">Traduzir para o inglês</button><button data-ms="en">Escrever direto em inglês</button><label class="btn">Fotos<input type="file" id="mPics" accept="image/*" multiple hidden></label><span class="muted" id="mPn"></span></div>' +
+      '<div id="mEnB" class="hidden"><label class="muted" for="mEn">O cliente vai ler isto. Confira e corrija se precisar.</label><textarea id="mEn" rows="3" maxlength="3000"></textarea></div>' +
+      '<div class="mrow"><button class="primary" data-ms="send">Enviar ao cliente</button><button data-ms="ok" id="mOk" class="hidden">Não precisa de resposta</button><span class="muted" id="mSt"></span></div>' : '<p class="muted">O portal está pausado. Reative para responder.</p>') + '</div>';
+    api('msgList', x).then(function (r) { if (x === id) show(r); }).catch(function () { if (x === id && $('#mTh')) $('#mTh').innerHTML = '<span class="muted">Não consegui abrir as mensagens.</span>'; });
+  }
+  function show(r) {
+    if (r.open) open_[id] = r.open; else delete open_[id]; badges();
+    var th = $('#mTh'); if (!th) return;
+    th.innerHTML = r.list.length ? r.list.map(function (m) {
+      var mine = m.side === 'office', main = mine ? m.en : (m.pt || m.en), sub = mine ? m.pt : (m.pt ? m.en : '');
+      return '<div class="mm' + (mine ? ' me' : '') + '"><small>' + esc(m.by) + ' · ' + esc(m.when) + (mine ? (m.seen ? ' · cliente viu' : ' · cliente ainda não viu') : '') + '</small>' + (main ? '<div>' + esc(main) + '</div>' : '') +
+        (sub ? '<small class="orig">' + (mine ? 'Em português: ' : 'Original: ') + esc(sub) + '</small>' : '') + m.photos.map(function (k) { return '<button class="mph" data-mk="' + esc(k) + '">Abrindo foto…</button>'; }).join('') + '</div>';
+    }).join('') : '<span class="muted">Nenhuma mensagem ainda.</span>';
+    th.scrollTop = th.scrollHeight; if ($('#mOk')) $('#mOk').classList.toggle('hidden', !r.open);
+    var x = id;
+    [].forEach.call(th.querySelectorAll('[data-mk]'), function (b) { var k = b.dataset.mk; (imgs[k] = imgs[k] || api('msgPhoto', x, k)).then(function (a) { b.innerHTML = '<img alt="Foto da mensagem" src="data:' + esc(a.mime) + ';base64,' + a.b64 + '">'; th.scrollTop = th.scrollHeight; }).catch(function () { delete imgs[k]; b.textContent = 'Foto indisponível'; }); });
+  }
+  function lock(v, t) { busy = v; [].forEach.call(box().querySelectorAll('button[data-ms]'), function (b) { b.disabled = v; }); if ($('#mSt')) $('#mSt').textContent = t || ''; }
+  async function go(k) {
+    if (busy) return; var x = id, pt = $('#mPt').value.trim(), en = $('#mEn').value.trim(), was = $('#mEn').dataset.pt;
+    if (k === 'en') { $('#mEnB').classList.remove('hidden'); $('#mEn').focus(); return; }
+    if (k === 'send' && !en && pt) { $('#mSt').textContent = 'Traduza e confira o inglês antes de enviar.'; return; }
+    if (k === 'send' && pt && was !== undefined && was !== pt) { $('#mSt').textContent = 'Você mudou o português depois de traduzir. Traduza de novo.'; return; }
+    if (k !== 'ok' && !pt && !en && !pics.length) { $('#mSt').textContent = 'Escreva a mensagem primeiro.'; return; }
+    lock(true, k === 'tr' ? 'Traduzindo…' : k === 'send' ? 'Enviando…' : ''); var msg = '';
+    try {
+      if (k === 'tr') { var t = await api('msgTranslate', pt); if (x !== id) return; $('#mEnB').classList.remove('hidden'); $('#mEn').value = t; $('#mEn').dataset.pt = pt; msg = 'Confira o inglês e envie.'; }
+      else if (k === 'ok') { var d = await api('msgResolve', x); if (x === id) show(d); }
+      else {
+        var b = []; for (var i = 0; i < pics.length; i++) b.push(await shrinkBlob(pics[i], 1600));
+        var r = await api('msgSend', x, { pt: pt, en: en, photos: b }); if (x !== id) return;
+        $('#mPt').value = ''; $('#mEn').value = ''; delete $('#mEn').dataset.pt; $('#mEnB').classList.add('hidden'); pics = []; $('#mPics').value = ''; $('#mPn').textContent = ''; show(r); toast(r.warn || 'Mensagem enviada', !!r.warn);
+      }
+    } catch (e) { msg = (e && e.message) || String(e); } finally { if (x === id) lock(false, msg); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ms]'); if (b) { go(b.dataset.ms); return; }
+    var p = e.target.closest('.mph img'); if (!p) return;
+    var o = document.createElement('div'); o.className = 'mlb'; o.innerHTML = '<img alt="Foto da mensagem, ampliada">'; o.firstChild.src = p.src; o.onclick = function () { o.remove(); }; document.body.appendChild(o);
+  });
+  document.addEventListener('change', function (e) { if (e.target.id === 'mPics') { pics = [].slice.call(e.target.files, 0, 4); $('#mPn').textContent = pics.length ? pics.length + (pics.length > 1 ? ' fotos' : ' foto') + (e.target.files.length > 4 ? ' (máximo 4)' : '') : ''; } });
+  setInterval(function () { if (!document.hidden && S.pin && off()) pending(); }, 120000);
+  var render0 = render; render = function () { render0.apply(this, arguments); badges(); };
+  return { open: open, pending: pending };
+})();
 /* ---------- Portal do cliente ---------- */
 var PORTAL = (function () {
   var id = null, D = null, busy = false, pend = [];
-  function el() { return $('#tabPortal'); }
+  function el() { return $('#poMain'); }
   function open(x) {
-    id = x; D = null; pend = []; el().innerHTML = '<div class="sec muted">Carregando o portal…</div>';
-    api('portalInfo', x).then(function (d) { if (x === id) { D = d; draw(); } }).catch(function () { if (x === id) el().innerHTML = '<div class="sec muted">Não consegui abrir o portal deste lead.</div>'; });
+    id = x; D = null; pend = []; $('#tabPortal').innerHTML = '<div id="poMsgs"></div><div id="poMain"></div>'; el().innerHTML = '<div class="sec muted">Carregando o portal…</div>';
+    api('portalInfo', x).then(function (d) { if (x === id) { D = d; draw(); if (d.p) MSG.open(x, d); } }).catch(function () { if (x === id) el().innerHTML = '<div class="sec muted">Não consegui abrir o portal deste lead.</div>'; });
   }
   function draw() {
     var p = D.p, h = '';
@@ -1513,7 +1583,7 @@ var PORTAL = (function () {
       el().innerHTML = '<div class="sec"><h4>Portal do cliente</h4><p>' + (p ? 'O portal está pausado. O cliente não consegue entrar.' : 'Quando o cliente fechar o trabalho, libere o portal. Nenhum email sai nesta hora.') + '</p><p class="muted">Email do lead: ' + esc(D.email || 'falta preencher na aba Lead') + '</p><button class="primary" data-po="on">' + (p ? 'Reativar o portal' : 'Liberar o portal') + '</button></div>';
       return;
     }
-    h += '<div class="sec"><h4>Acesso do cliente</h4><p>Email: <b>' + esc(p.email) + '</b><br>Client ID: <b>' + esc(p.cid) + '</b><br><span class="muted">' + (p.invited ? 'Convite enviado em ' + esc(p.invited) : 'Convite ainda não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span></p>' +
+    h += '<div class="sec"><h4>Acesso do cliente</h4><p>Email: <b>' + esc(p.email) + '</b>' + (p.cid ? '<br>Client ID: <b>' + esc(p.cid) + '</b>' : '') + '<br><span class="muted">' + (p.invited ? 'Convite enviado em ' + esc(p.invited) : 'Convite ainda não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span></p>' +
       '<button class="primary" data-po="invite">' + (p.invited ? 'Reenviar convite por email' : 'Enviar convite por email') + '</button> <a class="btn" href="' + esc(D.url) + '" target="_blank">Abrir a tela do cliente</a> <button data-po="off">Pausar o portal</button></div>';
     h += '<div class="sec"><h4>Publicar para o cliente</h4><div class="grid"><label>Fase que o cliente vê<select id="poPhase">' + D.phases.map(function (f) { return '<option' + (f === p.phase ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select></label>' +
       '<label>Próxima data (opcional)<input id="poEta" maxlength="60" placeholder="ex.: Installation, week of Jan 18" value="' + esc(p.eta) + '"></label>' +
@@ -1527,7 +1597,7 @@ var PORTAL = (function () {
   function lock(b) { busy = b; [].forEach.call(el().querySelectorAll('button'), function (x) { x.disabled = b; }); }
   async function act(fn, args, ok) {
     if (busy) return; var x = id; lock(true);
-    try { var d = await api.apply(null, [fn, x].concat(args || [])); if (x !== id) return; D = d; pend = []; draw(); toast(d.warn || ok, !!d.warn); } catch (e) { } finally { lock(false); }
+    try { var d = await api.apply(null, [fn, x].concat(args || [])); if (x !== id) return; D = d; pend = []; draw(); if (d.p) MSG.open(x, d, true); toast(d.warn || ok, !!d.warn); } catch (e) { } finally { lock(false); }
   }
   async function publish() {
     if (busy) return; var x = id, st = $('#poSt'), o = { phase: $('#poPhase').value, eta: $('#poEta').value.trim(), text: $('#poText').value.trim(), notify: $('#poMail').checked, photos: [] };
