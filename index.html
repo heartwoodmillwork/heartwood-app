@@ -270,9 +270,11 @@
   <form class="modal" id="loginForm" onsubmit="return false">
     <h3 style="margin-top:0">Heartwood CRM — Equipe</h3>
     <label class="muted">Seu nome<input id="loginName" name="username" autocomplete="username" placeholder="Ex.: Bruno"></label>
-    <label class="muted">PIN da equipe<input id="loginPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
+    <label class="muted">PIN (da equipe ou do office)<input id="loginPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password"></label>
     <button type="button" class="primary" id="loginBtn" style="width:100%">Entrar</button>
+    <button type="button" id="loginBack" class="hidden" style="width:100%;margin-top:8px">Voltar</button>
     <p class="muted" id="loginMsg"></p>
+    <p class="muted">O PIN define o acesso, não o nome. As mensagens dos clientes abrem só com o PIN do office.</p>
   </form>
 </div>
 
@@ -1250,7 +1252,7 @@ function loadPublic() {
 /* ---------- Login ---------- */
 function showLogin(msg) {
   $('#login').classList.remove('hidden');
-  $('#loginMsg').textContent = msg || '';
+  $('#loginMsg').textContent = msg || ''; $('#loginPin').value = ''; $('#loginBack').classList.toggle('hidden', !S.pin);
   $('#loginName').value = S.user || store('hwUser');
   setTimeout(function () { ($('#loginName').value ? $('#loginPin') : $('#loginName')).focus(); }, 50);
 }
@@ -1261,7 +1263,7 @@ function doLogin() {
   run('checkPin', pin).then(function () {
     S.pin = pin; S.user = name; store('hwPin', pin); store('hwUser', name);
     $('#login').classList.add('hidden'); $('#loginPin').value = '';
-    load();
+    load().then(function () { if (S.cur && S.tab === 'portal') PORTAL.open(S.cur); });
   }).catch(function (e) { $('#loginMsg').textContent = (e && e.message) || 'Erro'; })
     .finally(function () { $('#loginBtn').disabled = false; });
 }
@@ -1269,7 +1271,7 @@ function doLogin() {
 /* ---------- Board ---------- */
 function load() {
   return api('getBoard').then(function (d) {
-    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; render(); MSG.pending();
+    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; $('#logoutBtn').textContent = 'Sair (' + (S.role === 'office' ? 'office' : 'equipe') + ')'; render(); MSG.pending();
     if (BOOT.leadId && !S.opened) { S.opened = true; if (/[?&]t=portal(&|$)/.test(location.search)) S.tab = 'portal'; openLead(BOOT.leadId); }
   });
 }
@@ -1521,7 +1523,7 @@ var MSG = (function () {
   function open(x, d, keep) {
     var same = keep && x === id && on === !!d.p.on && $('#mTh'); on = !!d.p.on; id = x; if (same) return;
     pics = []; busy = false;
-    if (!d.office) { box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><p class="muted">Só quem entra com o PIN do office vê e responde.</p></div>'; return; }
+    if (!d.office) { box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><p>Você entrou com o <b>PIN da equipe</b>. Para ver e responder, entre com o PIN do office.</p><button class="primary" id="msgLogin">Entrar com o PIN do office</button></div>'; return; }
     box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><div id="mTh" class="mth"><span class="muted">Carregando…</span></div>' + (on ?
       '<label class="muted" for="mEn">Sua resposta. O cliente lê exatamente o que estiver aqui.</label><textarea id="mEn" rows="4" maxlength="3000"></textarea>' +
       '<div class="mrow"><button data-ms="tr">Traduzir para o inglês (opcional)</button><button data-ms="undo" id="mUn" class="hidden">Voltar ao português</button><label class="btn">Fotos<input type="file" id="mPics" accept="image/*" multiple hidden></label><span class="muted" id="mPn"></span></div>' +
@@ -1819,6 +1821,8 @@ document.addEventListener('DOMContentLoaded', function () {
   initBoard();
   $('#loginBtn').onclick = doLogin;
   $('#loginPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+  $('#loginBack').onclick = function () { $('#login').classList.add('hidden'); };
+  document.addEventListener('click', function (e) { if (e.target.id === 'msgLogin') showLogin('Digite o PIN do office.'); });
   $('#logoutBtn').onclick = function () { store('hwPin', null); S.pin = ''; showLogin(); };
   $('#newBtn').onclick = function () { openLead(null); };
   $('#refreshBtn').onclick = function () { load().then(function () { toast('Atualizado'); }); };
