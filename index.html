@@ -1523,9 +1523,8 @@ var MSG = (function () {
     pics = []; busy = false;
     if (!d.office) { box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><p class="muted">Só quem entra com o PIN do office vê e responde.</p></div>'; return; }
     box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><div id="mTh" class="mth"><span class="muted">Carregando…</span></div>' + (on ?
-      '<label class="muted" for="mPt">Sua resposta em português</label><textarea id="mPt" rows="3" maxlength="3000"></textarea>' +
-      '<div class="mrow"><button data-ms="tr">Traduzir para o inglês</button><button data-ms="en">Escrever direto em inglês</button><label class="btn">Fotos<input type="file" id="mPics" accept="image/*" multiple hidden></label><span class="muted" id="mPn"></span></div>' +
-      '<div id="mEnB" class="hidden"><label class="muted" for="mEn">O cliente vai ler isto. Confira e corrija se precisar.</label><textarea id="mEn" rows="3" maxlength="3000"></textarea></div>' +
+      '<label class="muted" for="mEn">Sua resposta. O cliente lê exatamente o que estiver aqui.</label><textarea id="mEn" rows="4" maxlength="3000"></textarea>' +
+      '<div class="mrow"><button data-ms="tr">Traduzir para o inglês (opcional)</button><button data-ms="undo" id="mUn" class="hidden">Voltar ao português</button><label class="btn">Fotos<input type="file" id="mPics" accept="image/*" multiple hidden></label><span class="muted" id="mPn"></span></div>' +
       '<div class="mrow"><button class="primary" data-ms="send">Enviar ao cliente</button><button data-ms="ok" id="mOk" class="hidden">Não precisa de resposta</button><span class="muted" id="mSt"></span></div>' : '<p class="muted">O portal está pausado. Reative para responder.</p>') + '</div>';
     api('msgList', x).then(function (r) { if (x === id) show(r); }).catch(function () { if (x === id && $('#mTh')) $('#mTh').innerHTML = '<span class="muted">Não consegui abrir as mensagens.</span>'; });
   }
@@ -1543,19 +1542,17 @@ var MSG = (function () {
   }
   function lock(v, t) { busy = v; [].forEach.call(box().querySelectorAll('button[data-ms]'), function (b) { b.disabled = v; }); if ($('#mSt')) $('#mSt').textContent = t || ''; }
   async function go(k) {
-    if (busy) return; var x = id, pt = $('#mPt').value.trim(), en = $('#mEn').value.trim(), was = $('#mEn').dataset.pt;
-    if (k === 'en') { $('#mEnB').classList.remove('hidden'); $('#mEn').focus(); return; }
-    if (k === 'send' && !en && pt) { $('#mSt').textContent = 'Traduza e confira o inglês antes de enviar.'; return; }
-    if (k === 'send' && pt && was !== undefined && was !== pt) { $('#mSt').textContent = 'Você mudou o português depois de traduzir. Traduza de novo.'; return; }
-    if (k !== 'ok' && !pt && !en && !pics.length) { $('#mSt').textContent = 'Escreva a mensagem primeiro.'; return; }
+    if (busy) return; var x = id, T = $('#mEn'), en = T.value.trim(), pt = T.dataset.pt || '';
+    if (k === 'undo') { T.value = pt; delete T.dataset.pt; $('#mUn').classList.add('hidden'); $('#mSt').textContent = ''; T.focus(); return; }
+    if (k === 'tr' && !en || k === 'send' && !en && !pics.length) { $('#mSt').textContent = 'Escreva a mensagem primeiro.'; return; }
     lock(true, k === 'tr' ? 'Traduzindo…' : k === 'send' ? 'Enviando…' : ''); var msg = '';
     try {
-      if (k === 'tr') { var t = await api('msgTranslate', pt); if (x !== id) return; $('#mEnB').classList.remove('hidden'); $('#mEn').value = t; $('#mEn').dataset.pt = pt; msg = 'Confira o inglês e envie.'; }
+      if (k === 'tr') { var t = await api('msgTranslate', en); if (x !== id) return; T.value = t; T.dataset.pt = en; $('#mUn').classList.remove('hidden'); msg = 'Traduzido. Pode corrigir antes de enviar.'; }
       else if (k === 'ok') { var d = await api('msgResolve', x); if (x === id) show(d); }
       else {
         var b = []; for (var i = 0; i < pics.length; i++) b.push(await shrinkBlob(pics[i], 1600));
-        var r = await api('msgSend', x, { pt: pt, en: en, photos: b }); if (x !== id) return;
-        $('#mPt').value = ''; $('#mEn').value = ''; delete $('#mEn').dataset.pt; $('#mEnB').classList.add('hidden'); pics = []; $('#mPics').value = ''; $('#mPn').textContent = ''; show(r); toast(r.warn || 'Mensagem enviada', !!r.warn);
+        var r = await api('msgSend', x, { pt: en ? pt : '', en: en, photos: b }); if (x !== id) return;
+        T.value = ''; delete T.dataset.pt; $('#mUn').classList.add('hidden'); pics = []; $('#mPics').value = ''; $('#mPn').textContent = ''; show(r); toast(r.warn || 'Mensagem enviada', !!r.warn);
       }
     } catch (e) { msg = (e && e.message) || String(e); } finally { if (x === id) lock(false, msg); }
   }
