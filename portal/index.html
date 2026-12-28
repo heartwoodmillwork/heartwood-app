@@ -79,13 +79,14 @@ footer{background:var(--soft);color:var(--mut);font-size:15px}footer .in{padding
 <footer><div class="in">Heartwood Millwork, <a href="tel:+17815882034">781-588-2034</a>, <a href="mailto:millworkheartwood@gmail.com">millworkheartwood@gmail.com</a></div></footer>
 <div id="note" role="status" hidden></div>
 <dialog id="dlg"><img id="big" alt="Project photo, enlarged"><button id="dx">Close</button></dialog>
+<script src="help.js?v=1"></script>
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbwogqmxck3nu3hj4rDHCymybE535RBU017rDK6BALVLkw-Z6dGJnNQYaxG3jfyp2jiKEQ/exec',$=i=>document.getElementById(i),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const MS=new URLSearchParams(location.search).has('owner'),KEY=MS?'hwOwner':'hwPortal';let AS='',FIND='';let ses='';try{ses=localStorage.getItem(KEY)||''}catch(e){}
 const keep=v=>{ses=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
 const call=async(fn,...args)=>{let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});j=await r.json()}catch(e){throw new Error('We could not connect. Check your internet and try again.')}if(!j.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j.res};
-const view=v=>{for(const k of['login','wait','app'])$(k).hidden=k!==v;$('out').hidden=v!=='app'};
+const view=v=>{for(const k of['login','wait','app'])$(k).hidden=k!==v;$('out').hidden=v!=='app';HWHelp.view(v==='app')};
 const small=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82).split(',')[1])};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('That file is not a photo we can open.'))};i.src=u});
 const clock=s=>{const m=/ (\d\d):(\d\d)/.exec(s);if(!m)return'';const h=+m[1];return', '+(h%12||12)+':'+m[2]+(h<12?' AM':' PM')};
 const pic=(pid,k)=>{const b=E('button',{textContent:'Loading…',ariaLabel:'Enlarge photo'});b.dataset.p=pid;b.dataset.k=k;io.observe(b);return b};
@@ -122,12 +123,12 @@ const card=p=>{
 function master(){const a=$('app'),box=E('div'),q=E('input',{type:'search',className:'find',placeholder:'Buscar cliente, endereço ou projeto',value:FIND,ariaLabel:'Buscar projeto',oninput(){FIND=this.value;list()}});
  const list=()=>{const w=FIND.trim().toLowerCase(),G={};D.projects.filter(p=>[p.client,p.title,p.address,p.id].join(' ').toLowerCase().includes(w)).forEach(p=>(G[p.client]=G[p.client]||[]).push(p));const k=Object.keys(G).sort((x,y)=>x.localeCompare(y));
   box.replaceChildren(...(k.length?k.flatMap(n=>[E('h2',{className:'grp',textContent:n}),E('div',{className:'cards'},...G[n].map(card))]):[E('p',{textContent:D.projects.length?'Nenhum projeto com essa busca.':'Nenhum projeto no portal ainda. Prepare o primeiro no CRM, aba Portal do cliente.'})]))};
- clearInterval(poll);AS='';a.replaceChildren(E('section',{className:'home in',lang:'pt-BR'},E('h1',{textContent:'Portal master'}),E('p',{textContent:'Todos os projetos do portal, como cada cliente vê. Aqui você só olha: para mudar algo, use o CRM.'}),q,box));list();view('app')}
+ clearInterval(poll);AS='';a.replaceChildren(E('section',{className:'home in',lang:'pt-BR'},E('h1',{textContent:'Portal master'}),E('p',{textContent:'Todos os projetos do portal, como cada cliente vê. Aqui você só olha: para mudar algo, use o CRM.'}),q,box));list();view('app');HWHelp.view(false)}
 const waits=p=>p.approvals.some(a=>a.can&&!a.mine);
 const names=l=>l.length>1?l.slice(0,-1).join(', ')+' or '+l.at(-1):l[0]||'your team';
 function home(){
  if(D.master)return master();
- clearInterval(poll);const a=$('app');a.replaceChildren(E('section',{className:'home in'},E('h1',{textContent:D.name}),E('p',{textContent:'Your projects with Heartwood Millwork'}),E('div',{className:'cards'},...D.projects.map(card))));view('app')}
+ clearInterval(poll);const a=$('app');a.replaceChildren(E('section',{className:'home in'},E('h1',{textContent:D.name}),E('p',{textContent:'Your projects with Heartwood Millwork'}),E('div',{className:'cards'},...D.projects.map(card))));view('app');HWHelp.page(null)}
 const ICO='<svg viewBox="0 0 60 46" fill="none" stroke="#1f3a2e" stroke-width="2" aria-hidden="true"><path d="M3 43V3h54v40zM30 3v40M3 23h54M24 13v4M36 13v4M24 29v4M36 29v4"/></svg>';
 const cover=new IntersectionObserver(es=>es.forEach(async x=>{if(!x.isIntersecting)return;cover.unobserve(x.target);try{const a=await call('portalAsset',ses,x.target.dataset.p,x.target.dataset.k);x.target.replaceChildren(E('img',{alt:'',src:'data:'+a.mime+';base64,'+a.b64}))}catch(e){}}),{rootMargin:'200px'});
 const ST={approved:'Approved',changes:'Changes requested',pending:'Waiting'};
@@ -177,13 +178,14 @@ function draw(){
  if(p.has3d||p.docs.length)a.append(files(p));
  if(p.role==='company')a.append(clients(p));
  if(guest)clearInterval(poll);else a.append(chat(p));
- if(!guest||p.updates.length)a.append(u);view('app')}
+ if(!guest||p.updates.length)a.append(u);view('app');HWHelp.page(p)}
 const go=()=>{const h=decodeURIComponent(location.hash.slice(1)),n=D&&D.projects.some(q=>q.id===h)?h:null;return n!==cur&&(cur=n,openInv=false,true)};
 addEventListener('hashchange',()=>{if(D&&go()){draw();scrollTo(0,0)}});
 async function load(){view('wait');try{D=await call('portalData',ses,AS);go();draw()}catch(e){if(/SESSION/.test(e.message)){keep('');view('login')}else{$('wait').replaceChildren(E('div',{},E('p',{textContent:e.message}),E('button',{textContent:'Try again',onclick:load})))}}}
 $('f').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;$('go').disabled=true;$('go').textContent='Opening…';try{keep((await(MS?call('portalMaster',$('cid').value):call('portalLogin',$('em').value,$('cid').value))).session);await load()}catch(x){$('err').textContent=x.message;$('err').hidden=false}$('go').disabled=false;$('go').textContent=MS?'Entrar':'Open my project'};
 if(MS){document.title='Portal master | Heartwood';const f=$('f');f.lang='pt-BR';f.querySelector('h1').textContent='Portal master';f.querySelectorAll('p')[0].textContent='Entre com o PIN do office para ver todos os projetos como os clientes veem.';$('em').required=false;$('em').parentNode.hidden=true;$('cid').parentNode.firstChild.data='PIN do office';$('cid').type='password';$('cid').placeholder='';$('go').textContent='Entrar';f.lastElementChild.hidden=true}
 $('out').onclick=()=>{keep('');location.href=MS?'./?owner':'./'};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+HWHelp.mount({owner:MS,name:()=>D&&D.name,projects:()=>D?D.projects:[],open:c=>{const k=[...document.querySelectorAll('#app .pc')].indexOf(c);location.hash=D.projects[k].id;if(go())draw();scrollTo(0,0)},form(){openInv=true;draw()},note});
 ses?load():view('login');
 }
 </script></body></html>
