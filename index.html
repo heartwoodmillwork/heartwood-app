@@ -174,7 +174,7 @@
     <option>Finish Carpentry</option>
   </select>
   <button class="ghost" id="refreshBtn" title="Atualizar">⟳</button>
-  <button class="ghost" id="logoutBtn" title="Sair">Sair</button>
+  <button type="button" id="masterBtn" class="ghost hidden" data-po="master">Portal master</button><button class="ghost" id="logoutBtn" title="Sair">Sair</button>
 </header>
 <main id="board"><p style="padding:20px">Carregando…</p></main>
 </div>
@@ -1271,7 +1271,7 @@ function doLogin() {
 /* ---------- Board ---------- */
 function load() {
   return api('getBoard').then(function (d) {
-    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; $('#logoutBtn').textContent = 'Sair (' + (S.role === 'office' ? 'office' : 'equipe') + ')'; render(); MSG.pending();
+    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; $('#logoutBtn').textContent = 'Sair (' + (S.role === 'office' ? 'office' : 'equipe') + ')'; $('#masterBtn').classList.toggle('hidden', S.role !== 'office'); render(); MSG.pending();
     if (BOOT.leadId && !S.opened) { S.opened = true; if (/[?&]t=portal(&|$)/.test(location.search)) S.tab = 'portal'; openLead(BOOT.leadId); }
   });
 }
@@ -1527,7 +1527,7 @@ var MSG = (function () {
     box().innerHTML = '<div class="sec"><h4>Mensagens do cliente</h4><div id="mTh" class="mth"><span class="muted">Carregando…</span></div>' + (on ?
       '<label class="muted" for="mEn">Sua resposta. O cliente lê exatamente o que estiver aqui.</label><textarea id="mEn" rows="4" maxlength="3000"></textarea>' +
       '<div class="mrow"><button data-ms="tr">Traduzir para o inglês (opcional)</button><button data-ms="undo" id="mUn" class="hidden">Voltar ao português</button><label class="btn">Fotos<input type="file" id="mPics" accept="image/*" multiple hidden></label><span class="muted" id="mPn"></span></div>' +
-      '<div class="mrow"><button class="primary" data-ms="send">Enviar ao cliente</button><button data-ms="ok" id="mOk" class="hidden">Não precisa de resposta</button><span class="muted" id="mSt"></span></div>' : '<p class="muted">O portal está pausado. Reative para responder.</p>') + '</div>';
+      '<div class="mrow"><button class="primary" data-ms="send">Enviar ao cliente</button><button data-ms="ok" id="mOk" class="hidden">Não precisa de resposta</button><span class="muted" id="mSt"></span></div>' : '<p class="muted">' + (d.p.draft ? 'As mensagens abrem quando o projeto for liberado para o cliente.' : 'O portal está pausado. Reative para responder.') + '</p>') + '</div>';
     api('msgList', x).then(function (r) { if (x === id) show(r); }).catch(function () { if (x === id && $('#mTh')) $('#mTh').innerHTML = '<span class="muted">Não consegui abrir as mensagens.</span>'; });
   }
   function show(r) {
@@ -1578,34 +1578,92 @@ var PORTAL = (function () {
   }
   function draw() {
     var p = D.p, h = '';
-    if (!p || !p.on) {
-      el().innerHTML = '<div class="sec"><h4>Portal do cliente</h4><p>' + (p ? 'O portal está pausado. O cliente não consegue entrar.' : 'Quando o cliente fechar o trabalho, libere o portal. Nenhum email sai nesta hora.') + '</p><p class="muted">Email do lead: ' + esc(D.email || 'falta preencher na aba Lead') + '</p><button class="primary" data-po="on">' + (p ? 'Reativar o portal' : 'Liberar o portal') + '</button></div>';
+    var live = p && p.on, see = D.office ? '<button data-po="see">Ver como o cliente vê</button>' : '';
+    if (p && p.draft) h += '<div class="sec" style="background:#fbf3df"><h4>Rascunho</h4><p>O cliente <b>não vê</b> este projeto e nenhum email sai. Suba o 3D, confira tudo e só depois libere.</p>' + see + ' <button class="primary" data-po="live">Liberar para o cliente</button></div>';
+    if (!p || !(p.on || p.draft)) {
+      el().innerHTML = '<div class="sec"><h4>Portal do cliente</h4><p>' + (p ? 'O portal está pausado. O cliente não consegue entrar.' : 'Prepare em rascunho para subir o 3D e conferir antes. O cliente só vê depois que você liberar, e nenhum email sai sozinho.') + '</p><p class="muted">Email do lead: ' + esc(D.email || 'falta preencher na aba Lead') + '</p><button class="primary" data-po="draft">Preparar em rascunho</button> <button data-po="on">' + (p ? 'Reativar para o cliente' : 'Liberar já para o cliente') + '</button></div>';
       return;
     }
-    h += '<div class="sec"><h4>Acesso do cliente</h4><p>Email: <b>' + esc(p.email) + '</b>' + (p.cid ? '<br>Client ID: <b>' + esc(p.cid) + '</b>' : '') + '<br><span class="muted">' + (p.invited ? 'Convite enviado em ' + esc(p.invited) : 'Convite ainda não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span></p>' +
-      '<button class="primary" data-po="invite">' + (p.invited ? 'Reenviar convite por email' : 'Enviar convite por email') + '</button> <a class="btn" href="' + esc(D.url) + '" target="_blank">Abrir a tela do cliente</a> <button data-po="off">Pausar o portal</button></div>';
+    h += D.emp ? people() : !live ? company() : '<div class="sec"><h4>Acesso do cliente</h4><p>Email: <b>' + esc(p.email) + '</b>' + (p.cid ? '<br>Client ID: <b>' + esc(p.cid) + '</b>' : '') + '<br><span class="muted">' + (p.invited ? 'Convite enviado em ' + esc(p.invited) : 'Convite ainda não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span></p>' +
+      '<button class="primary" data-po="invite">' + (p.invited ? 'Reenviar convite por email' : 'Enviar convite por email') + '</button> ' + (see || '<a class="btn" href="' + esc(D.url) + '" target="_blank">Abrir a tela do cliente</a>') + ' <button data-po="off">Pausar o portal</button></div>' + company();
+    if (live) h += approvals();
     h += '<div class="sec"><h4>Publicar para o cliente</h4><div class="grid"><label>Fase que o cliente vê<select id="poPhase">' + D.phases.map(function (f) { return '<option' + (f === p.phase ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('') + '</select></label>' +
       '<label>Próxima data (opcional)<input id="poEta" maxlength="60" placeholder="ex.: Installation, week of Jan 18" value="' + esc(p.eta) + '"></label>' +
       '<label class="full">Mensagem em inglês (o cliente lê exatamente isto)<textarea id="poText" rows="4" maxlength="2000" placeholder="Your doors are out of the paint booth and look great."></textarea></label>' +
       '<label class="full">Fotos da produção<input type="file" id="poPics" accept="image/*" multiple></label></div><div id="poPrev" class="files"></div>' +
-      '<p><label><input type="checkbox" id="poMail" checked> Avisar o cliente por email</label></p><button class="primary" data-po="pub">Publicar</button> <span class="muted" id="poSt"></span></div>';
-    h += '<div class="sec"><h4>3D e desenhos</h4><p>' + (D.has3d ? 'O cliente já vê o 3D deste projeto. Para trocar a versão, suba o pacote novo.' : 'Suba o pacote 3D (.zip) que o Claude gera a partir do Mozaik.') + '</p><input type="file" id="poZip" accept=".zip"> <span class="muted" id="poZs"></span></div>';
-    h += '<div class="sec"><h4>Já publicado</h4>' + (D.updates.length ? D.updates.map(function (u) { return '<p><b>' + esc(u.phase) + '</b> <span class="muted">' + esc(u.when) + ' · ' + esc(u.by) + (u.mailed ? ' · email enviado' : ' · sem email') + '</span><br><span style="white-space:pre-wrap">' + esc(u.text) + '</span>' + (u.photos.length ? '<br><span class="muted">' + u.photos.length + (u.photos.length > 1 ? ' fotos' : ' foto') + '</span>' : '') + ' <button data-po="del" data-u="' + esc(u.uid) + '">Tirar do portal</button></p>'; }).join('') : '<p class="muted">Nada publicado ainda.</p>') + '</div>';
+      (live ? '<p><label><input type="checkbox" id="poMail"> Avisar o cliente por email agora</label></p>' : '') + '<button data-po="pubd">Salvar rascunho</button> <button class="primary" data-po="pub">Publicar</button> <span class="muted" id="poSt"></span></div>';
+    h += '<div class="sec"><h4>3D e desenhos</h4><p>' + (D.has3d ? (live ? 'O cliente já vê um 3D deste projeto.' : 'Já existe um 3D publicado neste projeto.') + ' O pacote novo entra como rascunho e só troca quando você publicar.' : 'Suba o pacote 3D (.zip) que o Claude gera a partir do Mozaik. Ele entra como rascunho.') + '</p>' + (D.draft3d ? '<div style="background:#fbf3df;padding:12px;border-radius:8px;margin-bottom:12px"><b>3D em rascunho.</b> Confira antes de publicar.<p>' + (D.office ? '<button data-po="see3">Ver o rascunho</button> ' : '') + '<button class="primary" data-po="pub3">Publicar este 3D</button> <button data-po="del3">Descartar</button></p>' + (live ? '<label><input type="checkbox" id="po3m"> Avisar o cliente por email agora</label>' : '') + '</div>' : '') + '<input type="file" id="poZip" accept=".zip"> <span class="muted" id="poZs"></span></div>';
+    h += docs();
+    h += '<div class="sec"><h4>Já publicado</h4>' + (D.updates.length ? D.updates.map(function (u) { return '<p><b>' + esc(u.phase) + '</b> <span class="muted">' + esc(u.when) + ' · ' + esc(u.by) + (u.draft ? ' · <b>RASCUNHO, cliente não vê</b>' : u.mailed ? ' · email enviado' : ' · sem email') + '</span><br><span style="white-space:pre-wrap">' + esc(u.text) + '</span>' + (u.photos.length ? '<br><span class="muted">' + u.photos.length + (u.photos.length > 1 ? ' fotos' : ' foto') + '</span>' : '') + (u.draft ? '<br><button class="primary" data-po="upub" data-u="' + esc(u.uid) + '">Publicar</button>' + (live ? ' <button data-po="upubm" data-u="' + esc(u.uid) + '">Publicar e avisar por email</button>' : '') : '') + ' <button data-po="del" data-u="' + esc(u.uid) + '">Tirar do portal</button></p>'; }).join('') : '<p class="muted">Nada publicado ainda.</p>') + '</div>';
     el().innerHTML = h;
   }
+  function company() {
+    if (!D.office) return '';
+    return '<div class="sec"><h4>Este cliente é uma empresa?</h4><p class="muted">Para escritório de design, builder ou quem tem vários trabalhos. Cada pessoa entra com o próprio email, vê todos os projetos da empresa e as mensagens deles, e pode convidar o cliente dela para um projeto só.</p>' +
+      (D.emps.length ? '<div class="grid"><label>Empresa já cadastrada<select id="peSel"><option value="">Escolha…</option>' + D.emps.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('') + '</select></label></div><p><button data-po="empjoin">Ligar este projeto à empresa</button></p>' : '') +
+      '<details' + (D.emps.length ? '' : ' open') + '><summary>Cadastrar empresa nova</summary><div class="grid" style="margin-top:10px"><label>Nome da empresa<input id="peName" maxlength="80" value="' + esc(String(D.name || '').replace(/\s*\(.*$/, '')) + '"></label><label>Primeira pessoa<input id="peP" maxlength="80" placeholder="Nome da pessoa"></label><label>Email dela<input id="peE" type="email" maxlength="120" value="' + esc(D.p.email) + '"></label></div><p><button class="primary" data-po="empnew">Criar empresa</button></p></details></div>';
+  }
+  function people() {
+    var e = D.emp;
+    return '<div class="sec"><h4>Empresa: ' + esc(e.name) + '</h4>' + e.people.map(function (p) {
+      return '<div style="border-top:1px solid #e3ded2;padding:10px 0"><b>' + esc(p.name) + '</b> · ' + esc(p.email) + (p.on ? '' : ' · <b>sem acesso</b>') + (p.approve ? ' · aprova projetos' : '') + '<br><span class="muted">' + (p.cid ? 'Client ID ' + esc(p.cid) + ' · ' : '') + (p.invited ? 'convite em ' + esc(p.invited) : 'convite não enviado') + ' · ' + (p.seen ? 'último acesso ' + esc(p.seen) : 'ainda não entrou') + '</span>' +
+        (D.office ? '<br>' + (p.on ? (!D.p.on ? '' : '<button' + (p.invited ? '' : ' class="primary"') + ' data-po="pinv" data-u="' + esc(p.pid) + '">' + (p.invited ? 'Reenviar convite' : 'Enviar convite') + '</button> ') + '<button data-po="papp" data-u="' + esc(p.pid) + '">' + (p.approve ? 'Tirar aprovação' : 'Pode aprovar') + '</button> ' : '') + '<button data-po="pon" data-u="' + esc(p.pid) + '">' + (p.on ? 'Tirar acesso' : 'Devolver acesso') + '</button>' : '') + '</div>';
+    }).join('') + (D.office ? '<details><summary>Adicionar pessoa</summary><div class="grid" style="margin-top:10px"><label>Nome<input id="ppN" maxlength="80"></label><label>Email<input id="ppE" type="email" maxlength="120"></label></div><p><label><input type="checkbox" id="ppA"> Pode aprovar projetos</label></p><button class="primary" data-po="padd">Adicionar</button></details>' : '') +
+      (D.guests.length ? '<h4 style="margin-top:14px">Clientes convidados pela empresa</h4>' + D.guests.map(function (g) { return '<p><b>' + esc(g.name) + '</b> · ' + esc(g.email) + (g.on ? '' : ' · sem acesso') + '<br><span class="muted">' + (g.approve ? 'pode aprovar' : 'só vê') + (g.updates ? ', vê fotos e atualizações' : '') + ' · ' + (g.seen ? 'último acesso ' + esc(g.seen) : 'ainda não entrou') + '</span></p>'; }).join('') + '<p class="muted">Eles veem só este projeto e nunca as mensagens. Quem controla é a empresa.</p>' : '<p class="muted">A empresa ainda não convidou o cliente dela.</p>') +
+      '<p>' + (D.p.on ? (D.office ? '<button data-po="see">Ver como o cliente vê</button> ' : '') + '<button data-po="off">Pausar o portal</button>' : '') + (D.office ? ' <button data-po="empoff">Desligar da empresa</button>' : '') + '</p></div>';
+  }
+  function approvals() {
+    var T = { approved: '✅ Aprovado', changes: '✏️ Pediu mudanças', canceled: 'Cancelado', pending: '⏳ Esperando resposta' };
+    return '<div class="sec"><h4>Aprovação do cliente</h4>' + (D.office ? '<div class="grid"><label class="full">O que aprovar, em inglês<input id="paT" maxlength="120" placeholder="Library built-in, Revision 2"></label><label class="full">Detalhes em inglês (opcional)<textarea id="paX" rows="3" maxlength="2000" placeholder="Two long drawers on each side, longer bench, painted white."></textarea></label></div><p class="muted">A aprovação vale para o 3D que está no portal agora. Se você subir um 3D novo, peça outra.</p><button class="primary" data-po="ask">Pedir aprovação por email</button>' : '<p class="muted">Para pedir uma aprovação, entre com o PIN do office.</p>') +
+      D.approvals.map(function (a) { return '<div style="border-top:1px solid #e3ded2;padding:10px 0;margin-top:10px"><b>' + esc(a.title) + '</b> · ' + T[a.status] + (a.old && a.status !== 'canceled' ? ' · <b>o 3D mudou depois</b>' : '') + '<br><span class="muted">pedido em ' + esc(a.when) + ' por ' + esc(a.by) + (a.shared ? ' · a empresa mostrou ao cliente dela' : '') + '</span>' +
+        a.answers.map(function (x) { return '<br>' + (x.ok ? '✅ ' : '✏️ ') + '<b>' + esc(x.name) + '</b>' + (x.role === 'guest' ? ' (cliente da empresa, não fecha a aprovação)' : '') + ' · ' + esc(x.when) + (x.note ? '<br><span style="white-space:pre-wrap">' + esc(x.note) + '</span>' : ''); }).join('') + (D.office && a.status === 'pending' ? '<br><button data-po="askoff" data-u="' + esc(a.uid) + '">Cancelar pedido</button>' : '') + '</div>'; }).join('') + '</div>';
+  }
+  function docs() {
+    var A = { aberto: 'aberto', marca: 'com marca d\'água até liberar', liberado: 'só depois de liberar' }, ok = D.approvals.some(function (a) { return a.status === 'approved' && !a.old; });
+    var h = '<div class="sec"><h4>Documentos e downloads</h4><p>' + (D.released ? '🔓 <b>Desenhos completos liberados</b> em ' + esc(D.released) + '. O cliente baixa tudo, com medidas.' : '🔒 <b>Protegido.</b> O cliente vê e baixa só a cópia preliminar: marca d\'água, aviso de copyright e sem as medidas dos gabinetes. Ele precisa aceitar os termos antes.') + '</p>';
+    if (D.office) h += '<p><button data-po="rel"' + (D.released ? '' : ' class="primary"') + '>' + (D.released ? 'Bloquear de novo' : 'Aprovado e depósito recebido: liberar') + '</button>' + (!D.released && !ok ? ' <span class="muted">Ainda não há aprovação no portal para o 3D atual.</span>' : '') + '</p>';
+    h += D.docs.map(function (d) { return '<p><b>' + esc(d.name) + '</b> <span class="muted">· ' + A[d.access] + ' · ' + esc(d.when) + '</span>' + (D.office ? ' <button data-po="docdel" data-u="' + esc(d.uid) + '">Tirar</button>' : '') + '</p>'; }).join('');
+    if (D.office) h += '<details><summary>Adicionar um PDF</summary><div class="grid" style="margin-top:10px"><label>Nome que o cliente vê, em inglês<input id="pdN" maxlength="90" placeholder="Shop drawings"></label><label>Quem baixa<select id="pdA"><option value="liberado">Só depois de liberar (shop drawings, com medidas)</option><option value="marca">Já, com marca d\'água até liberar</option><option value="aberto">Aberto, sem marca (proposta, contrato)</option></select></label><label class="full">Arquivo PDF<input type="file" id="pdF" accept=".pdf,application/pdf"></label></div><p class="muted">A marca d\'água não apaga medidas que já estão no PDF. Se ele tem medidas, escolha "Só depois de liberar". O cliente da empresa não vê estes documentos.</p><button class="primary" data-po="docadd">Adicionar</button> <span class="muted" id="pdS"></span></details>';
+    if (D.downloads.length) h += '<details><summary>Quem baixou (' + D.downloads.length + ')</summary>' + D.downloads.map(function (x) { return '<p><b>' + esc(x.name) + '</b>' + (x.company ? ', ' + esc(x.company) : '') + ' baixou ' + esc(x.what) + '<br><span class="muted">' + esc(x.when) + ' · cópia ' + esc(x.copy) + ' · termos aceitos</span></p>'; }).join('') + '</details>';
+    return h + '</div>';
+  }
+  function b64f(b) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = no; r.readAsDataURL(b); }); }
+  async function markPdf(buf, who) {
+    if (!window.PDFLib) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload = ok; s.onerror = function () { no(new Error('não carregou a ferramenta de PDF; confira a internet')); }; document.head.appendChild(s); });
+    var L = window.PDFLib, d = await L.PDFDocument.load(buf), f = await d.embedFont(L.StandardFonts.HelveticaBold), c = L.rgb(.12, .23, .18), y = new Date().getFullYear(); who = who.replace(/[^\x20-\x7e\xa0-\xff]/g, '');
+    d.getPages().forEach(function (p) {
+      var b = p.getSize(), z = Math.min(b.width, b.height) / 15, rot = (p.getRotation().angle || 0) + 25, a = rot * Math.PI / 180, dx = -Math.sin(a), dy = Math.cos(a);
+      for (var i = -3; i <= 3; i++) { var t = 'HEARTWOOD MILLWORK   PRELIMINARY', w = f.widthOfTextAtSize(t, z), x = b.width / 2 - Math.cos(a) * w / 2 + dx * i * z * 3.6, q = b.height / 2 - Math.sin(a) * w / 2 + dy * i * z * 3.6; p.drawText(t, { x: x, y: q, size: z, font: f, color: c, opacity: .16, rotate: L.degrees(rot) }); }
+      if (!p.getRotation().angle) p.drawText('\u00a9 ' + y + ' Heartwood Millwork. All rights reserved. Confidential, for ' + who + ' only. Not for construction or pricing by others.', { x: 18, y: 8, size: 7, font: f, color: c });
+    });
+    return new Blob([await d.save()], { type: 'application/pdf' });
+  }
+  async function docAdd() {
+    var x = id, st = $('#pdS'), f = $('#pdF').files[0], a = val('#pdA'), n = val('#pdN') || (f ? f.name.replace(/\.pdf$/i, '') : ''); if (!f) { st.textContent = 'Escolha o PDF.'; return; } if (f.size > 15e6) { st.textContent = 'O PDF passa de 15 MB.'; return; }
+    lock(true); try { st.textContent = a === 'marca' ? 'Colocando a marca d\'água…' : 'Enviando…'; var o = { name: n, access: a, b64: await b64f(f) }; if (a === 'marca') { o.wm = await b64f(await markPdf(await f.arrayBuffer(), D.emp ? D.emp.name : D.name || 'client')); st.textContent = 'Enviando…'; }
+      var d = await api('portalDocAdd', x, o); if (x !== id) return; D = d; draw(); toast('Documento no portal, sem email'); } catch (e) { st.textContent = 'Não entrou: ' + ((e && e.message) || e); } finally { lock(false); }
+  }
+  function person(pid) { return D.emp.people.filter(function (p) { return p.pid === pid; })[0]; }
+  function val(s) { var x = $(s); return x ? x.value.trim() : ''; }
   function lock(b) { busy = b; [].forEach.call(el().querySelectorAll('button'), function (x) { x.disabled = b; }); }
   async function act(fn, args, ok) {
     if (busy) return; var x = id; lock(true);
     try { var d = await api.apply(null, [fn, x].concat(args || [])); if (x !== id) return; D = d; pend = []; draw(); if (d.p) MSG.open(x, d, true); toast(d.warn || ok, !!d.warn); } catch (e) { } finally { lock(false); }
   }
-  async function publish() {
-    if (busy) return; var x = id, st = $('#poSt'), o = { phase: $('#poPhase').value, eta: $('#poEta').value.trim(), text: $('#poText').value.trim(), notify: $('#poMail').checked, photos: [] };
+  // abre o portal master ja logado (mesmo site do portal); fora do app proprio, a pagina pede o PIN
+  async function see(q) {
+    var w = window.open('', '_blank'), u = D && D.url || 'https://app.heartwoodmillwork.com/portal/'; if (/^https?:$/.test(location.protocol) && !/googleusercontent|google\.com/.test(location.host)) u = location.origin + '/portal/';
+    try { var m = await run('portalMaster', S.pin); try { localStorage.setItem('hwOwner', m.session); } catch (e) { } } catch (e) { if (w) w.close(); return; }
+    if (w) w.location = u + q; else location.href = u + q;
+  }
+  async function publish(draft) {
+    if (busy) return; var x = id, st = $('#poSt'), o = { phase: $('#poPhase').value, eta: $('#poEta').value.trim(), text: $('#poText').value.trim(), notify: !draft && !!($('#poMail') && $('#poMail').checked), draft: !!draft, photos: [] };
     lock(true);
     try {
       for (var i = 0; i < pend.length; i++) { st.textContent = 'Enviando foto ' + (i + 1) + ' de ' + pend.length + '…'; if (!pend[i].fid) pend[i].fid = (await api('portalUpload', x, 'foto.jpg', 'image/jpeg', await shrinkBlob(pend[i].file, 1600), 'foto')).id; o.photos.push(pend[i].fid); }
       st.textContent = 'Publicando…';
       var d = await api('portalPublish', x, o); if (x !== id) return;
-      D = d; pend = []; draw(); toast(d.warn || (o.notify ? 'Publicado e email enviado' : 'Publicado sem email'), !!d.warn);
+      D = d; pend = []; draw(); toast(d.warn || (o.draft ? 'Rascunho salvo' : o.notify ? 'Publicado e email enviado' : 'Publicado sem email'), !!d.warn);
     } catch (e) { st.textContent = 'Não publicou: ' + ((e && e.message) || e); } finally { lock(false); }
   }
   async function zip(f) {
@@ -1614,17 +1672,40 @@ var PORTAL = (function () {
       var z = await JSZip.loadAsync(f), M = { json: 'application/json', jpg: 'image/jpeg', webp: 'image/webp' }, OK = /^(project|model)\.json$|^light\.webp$|^(pano|oak|floor|quartz|render-r1|render-r2)\.jpg$/;
       var L = Object.keys(z.files).filter(function (n) { return !z.files[n].dir && OK.test(n.split('/').pop()); }), names = L.map(function (n) { return n.split('/').pop(); });
       if (names.indexOf('project.json') < 0 || names.indexOf('model.json') < 0) throw new Error('este .zip não é um pacote 3D do portal');
+      await api('portal3d', x, 'limpar');
       for (var i = 0; i < L.length; i++) { st.textContent = 'Enviando ' + (i + 1) + ' de ' + L.length + '…'; await api('portalUpload', x, names[i], M[names[i].split('.').pop()], await z.files[L[i]].async('base64'), '3d'); }
-      D = await api('portalInfo', x); if (x === id) { draw(); toast('3D no portal'); }
+      D = await api('portalInfo', x); if (x === id) { draw(); toast('3D em rascunho. Confira e publique'); }
     } catch (e) { st.textContent = 'Não subiu: ' + ((e && e.message) || e); } finally { lock(false); }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-po]'); if (!b || busy) return; var k = b.dataset.po;
-    if (k === 'on') act('portalEnable', [true], 'Portal liberado');
+    var pid3 = encodeURIComponent(id);
+    if (k === 'master') see('?owner');
+    else if (k === 'see') see('?owner#' + pid3);
+    else if (k === 'see3') see('view.html?owner&draft=1&p=' + pid3);
+    else if (k === 'draft') act('portalEnable', ['rascunho'], 'Rascunho pronto');
+    else if (k === 'on' || k === 'live') { var E1 = D.emp ? D.emp.people.filter(function (p) { return p.on; }).map(function (p) { return p.name; }).join(' e ') : ''; if (confirm((E1 ? E1 + ' vão ver este projeto na próxima vez que entrarem no portal.' : 'O cliente vai poder ver este projeto quando entrar no portal.') + ' Nenhum email sai agora. Liberar?')) act('portalEnable', [true], 'Projeto liberado. Falta avisar o cliente'); }
+    else if (k === 'pub3') { var M3 = $('#po3m') && $('#po3m').checked; if (confirm(M3 ? 'Publicar o 3D e enviar email para ' + D.to.join(' e ') + '?' : 'Publicar o 3D? Nenhum email sai.')) act('portal3d', ['publicar', !!M3], M3 ? '3D publicado e email enviado' : '3D publicado sem email'); }
+    else if (k === 'del3') { if (confirm('Descartar o 3D em rascunho?')) act('portal3d', ['limpar'], 'Rascunho descartado'); }
+    else if (k === 'upub') act('portalUpdatePublish', [b.dataset.u, false], 'Publicado sem email');
+    else if (k === 'upubm') { if (confirm('Publicar e enviar email para ' + D.to.join(' e ') + '?')) act('portalUpdatePublish', [b.dataset.u, true], 'Publicado e email enviado'); }
+    else if (k === 'pubd') publish(true);
+    else if (k === 'rel') { if (confirm(D.released ? 'Bloquear os desenhos completos de novo?' : 'Confirma que o projeto foi aprovado e o depósito recebido? O cliente vai poder baixar os desenhos com todas as medidas.')) act('portalRelease', [!D.released], D.released ? 'Bloqueado' : 'Desenhos liberados'); }
+    else if (k === 'docadd') docAdd();
+    else if (k === 'docdel') { if (confirm('Tirar este documento do portal?')) act('portalDocDel', [b.dataset.u], 'Documento tirado'); }
     else if (k === 'off') { if (confirm('Pausar o portal? O cliente deixa de conseguir entrar.')) act('portalEnable', [false], 'Portal pausado'); }
     else if (k === 'invite') { if (confirm('Enviar o convite para ' + D.p.email + '?')) act('portalInvite', [], 'Convite enviado'); }
+    else if (k === 'empjoin') { if (!val('#peSel')) return toast('Escolha a empresa', true); if (confirm('Todas as pessoas da empresa vão ver este projeto e as mensagens dele. Continuar?')) act('portalEmpSet', [{ emp: val('#peSel') }], 'Projeto ligado à empresa'); }
+    else if (k === 'empnew') act('portalEmpSet', [{ name: val('#peName'), person: val('#peP'), email: val('#peE') }], 'Empresa criada');
+    else if (k === 'empoff') { if (confirm('Desligar este projeto da empresa? As pessoas dela e os convidados deixam de ver.')) act('portalEmpSet', [{ off: true }], 'Projeto desligado da empresa'); }
+    else if (k === 'padd') act('portalPersonSave', [{ name: val('#ppN'), email: val('#ppE'), approve: $('#ppA').checked }], 'Pessoa adicionada. Falta enviar o convite');
+    else if (k === 'pinv') { if (confirm('Enviar o convite para ' + person(b.dataset.u).email + '?')) act('portalPersonInvite', [b.dataset.u], 'Convite enviado'); }
+    else if (k === 'papp') act('portalPersonSave', [{ pid: b.dataset.u, approve: !person(b.dataset.u).approve }], 'Salvo');
+    else if (k === 'pon') { var P = person(b.dataset.u); if (!P.on || confirm('Tirar o acesso de ' + P.name + ' a todos os projetos da empresa?')) act('portalPersonSave', [{ pid: P.pid, on: !P.on }], 'Salvo'); }
+    else if (k === 'ask') { if (!val('#paT')) return toast('Escreva o que o cliente vai aprovar', true); if (confirm('Pedir a aprovação e enviar email para ' + D.to.join(' e ') + '?')) act('portalApprAsk', [{ title: val('#paT'), text: val('#paX') }], 'Aprovação pedida'); }
+    else if (k === 'askoff') { if (confirm('Cancelar este pedido?')) act('portalApprCancel', [b.dataset.u], 'Pedido cancelado'); }
     else if (k === 'del') { if (confirm('Tirar esta atualização do portal?')) act('portalRemove', [b.dataset.u], 'Removido'); }
-    else if (k === 'pub') { if (!$('#poMail').checked || confirm('Publicar e enviar email para ' + D.p.email + '?')) publish(); }
+    else if (k === 'pub') { if (!$('#poMail') || !$('#poMail').checked || confirm('Publicar e enviar email para ' + D.to.join(' e ') + '?')) publish(); }
   });
   document.addEventListener('change', function (e) {
     if (e.target.id === 'poPics') { pend = [].slice.call(e.target.files, 0, 20).map(function (f) { return { file: f }; }); $('#poPrev').innerHTML = pend.map(function (p) { return '<a><img src="' + URL.createObjectURL(p.file) + '"></a>'; }).join(''); }

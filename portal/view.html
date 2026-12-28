@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="docs.js"></script>
 <title>3D view | Heartwood Millwork</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap">
@@ -39,7 +40,7 @@ header p{margin:4px 0 0;color:#d9d3c2}
 .cap{color:var(--mut);font-size:15px;padding-block:12px}
 [hidden]{display:none!important}
 </style>
-<header><div class="in"><div><h1 id="h-t">Your project</h1><p><a href="./" style="color:inherit">Back to my project</a></p></div><div class="rev"><strong id="h-r"></strong><br>Preliminary, for review</div></div></header>
+<header><div class="in"><div><h1 id="h-t">Your project</h1><p><a href="./" id="bk" style="color:inherit">Back to my project</a></p></div><div class="rev"><strong id="h-r"></strong><br>Preliminary, for review</div></div></header>
 <div id="stage">
 <img id="shot" data-a="render-r2.jpg" alt="Realistic picture of your project">
 <div class="modes" role="group" aria-label="View"><button id="m-photo" aria-pressed="true">Picture</button><button id="m-pano" aria-pressed="false">Look around</button><button id="m-model" aria-pressed="false">3D model</button></div>
@@ -87,9 +88,9 @@ table{border-collapse:collapse;width:100%;margin-top:22px}th,td{text-align:left;
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 const $=i=>document.getElementById(i);
-const API='https://script.google.com/macros/s/AKfycbwogqmxck3nu3hj4rDHCymybE535RBU017rDK6BALVLkw-Z6dGJnNQYaxG3jfyp2jiKEQ/exec',ID=new URLSearchParams(location.search).get('p')||'';let ses='';try{ses=localStorage.getItem('hwPortal')||''}catch(e){}
-const memo={};const asset=n=>memo[n]??=(async()=>{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({fn:'portalAsset',args:[ses,ID,n]})})).json();if(!r.ok){if(/SESSION/.test(r.error))location.replace('./');throw new Error(r.error)}const b=Uint8Array.from(atob(r.res.b64),c=>c.charCodeAt(0));return URL.createObjectURL(new Blob([b],{type:r.res.mime}))})();
-$('msg').textContent='Loading your project…';$('msg').hidden=false;
+const API='https://script.google.com/macros/s/AKfycbwogqmxck3nu3hj4rDHCymybE535RBU017rDK6BALVLkw-Z6dGJnNQYaxG3jfyp2jiKEQ/exec',QS=new URLSearchParams(location.search),ID=QS.get('p')||'',OW=QS.has('owner'),DR=QS.has('draft');let ses='';try{ses=localStorage.getItem(OW?'hwOwner':'hwPortal')||''}catch(e){}
+const memo={};const asset=n=>memo[n]??=(async()=>{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({fn:'portalAsset',args:OW&&DR?[ses,ID,n,true]:[ses,ID,n]})})).json();if(!r.ok){if(/SESSION/.test(r.error))location.replace(OW?'./?owner':'./');throw new Error(r.error)}const b=Uint8Array.from(atob(r.res.b64),c=>c.charCodeAt(0));return URL.createObjectURL(new Blob([b],{type:r.res.mime}))})();
+$('bk').href=(OW?'./?owner#':'./#')+encodeURIComponent(ID);if(OW&&DR){$('bk').insertAdjacentHTML('afterend',' <b style="background:#f3e6cd;color:#18211c;padding:3px 10px;border-radius:4px">Rascunho: o cliente ainda não vê</b>')}$('msg').textContent='Loading your project…';$('msg').hidden=false;
 const P=await(await fetch(await asset('project.json'))).json();$('msg').hidden=true;$('h-t').textContent=P.title||'Your project';$('h-r').textContent=P.revision||'';document.title=(P.title||'3D view')+' | Heartwood Millwork';
 document.querySelectorAll('[data-a]').forEach(async e=>{try{e.src=await asset(e.dataset.a)}catch(x){if(e.id==='old')$('changes').hidden=true}});document.querySelectorAll('[data-bg]').forEach(async e=>{e.style.backgroundImage=`url(${await asset(e.dataset.bg)})`});
 $('ledn').textContent=P.leds+' strips: open shelves and under the uppers';
@@ -101,7 +102,16 @@ const split=()=>{const v=$('split').value;$('old').style.clipPath=`inset(0 ${100
 const T=P.tabs||[['A','Range wall'],['B','Island, working side'],['C','Island, seating side'],['P','Floor plan']];
 const show=k=>{$('sheet').innerHTML=P.draw[k];[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))};
 T.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>show(k);$('tabs').append(b)});show('A');
-Object.values(P.cabs).sort((a,b)=>a.k[0].localeCompare(b.k[0])||a.k.slice(1)-b.k.slice(1)).forEach(c=>{const tr=document.createElement('tr');[c.k,c.n,`${c.w} × ${c.h} × ${c.d}`,c.f].forEach((t,i)=>{const td=document.createElement('td');td.textContent=t;if(i===3)td.className='fin';tr.append(td)});$('rows').append(tr)});
+Object.values(P.cabs).sort((a,b)=>a.k[0].localeCompare(b.k[0])||a.k.slice(1)-b.k.slice(1)).forEach(c=>{const tr=document.createElement('tr');[c.k,c.n,c.w?`${c.w} × ${c.h} × ${c.d}`:'After approval',c.f].forEach((t,i)=>{const td=document.createElement('td');td.textContent=t;if(i===3)td.className='fin';tr.append(td)});$('rows').append(tr)});
+/* ---------- PDF ---------- */
+{const q=document.querySelector('#drawings .lead'),b=document.createElement('button'),s=document.createElement('span');b.textContent=P.preview?'Download a preliminary PDF':'Download the drawings (PDF)';b.id='dl';b.style.cssText='background:#1f3a2e;color:#fff;border:0;border-radius:6px;padding:0 20px;min-height:46px;margin:0 14px 22px 0';s.setAttribute('role','status');q.after(b,s);
+ if(P.preview){q.textContent='Overall sizes only. The cabinet by cabinet sizes and the complete drawings open after approval and deposit.';$('stage').insertAdjacentHTML('beforeend','<span style="position:absolute;right:14px;bottom:70px;z-index:2;font:600 14px Archivo,sans-serif;color:#fff;background:#1f3a2ea8;padding:4px 10px;border-radius:4px;pointer-events:none">© Heartwood Millwork, preliminary</span>')}
+ b.onclick=async()=>{if(!await HW.ask(!P.preview))return;b.disabled=true;s.textContent='Preparing your PDF…';
+  try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({fn:'portalPdfPass',args:[ses,ID,true]})})).json();if(!r.ok)throw new Error(r.error);
+   const css=[...document.styleSheets].flatMap(x=>{try{return[...x.cssRules]}catch(e){return[]}}).filter(x=>/^\.(a|b|g|h|d|e|led|t|m|k|n)$/.test(x.selectorText||'')).map(x=>x.cssText).join('')||'';
+   const pics=[{t:'Realistic picture',u:await asset('render-r2.jpg'),n:P.cap||''}];if(P.changes&&P.changes.length)try{pics.push({t:'First design, for comparison',u:await asset('render-r1.jpg')})}catch(e){}
+   HW.save(await HW.pdf(P,r.res,pics,css),(P.title||'Project').replace(/[^\w -]+/g,'')+(r.res.full?'':' - preliminary')+'.pdf');s.textContent='Done. Copy '+r.res.copy+'.'}catch(e){s.textContent=/SESSION/.test(e.message)?'Please sign in again.':e.message}b.disabled=false};
+ if(QS.has('pdf'))setTimeout(()=>b.scrollIntoView({block:'center'}),300)}
 /* ---------- 3D ---------- */
 let V,mode='photo';
 const CAP={photo:$('cap').textContent,pano:'Drag to look around. Scroll or pinch to zoom. Same light and materials as the picture.',model:'Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Tap a cabinet for its size.'};
@@ -160,7 +170,7 @@ async function start(){
   const mine=MV.filter(m=>m.c===id);if(mine.length){const v=h.object.userData.v,on=mine.filter(m=>m.to);if(v!=null)toggle(cur=MV[v].g);else if(on.length){cur=on[0].g;on.forEach(m=>m.to=0);moved()}else toggle(cur=(mine.find(m=>m.k!=='slide')||mine[0]).g)}else{cur=null;lab()}
   if(!c){$('card').hidden=true;sel.visible=false;need=true;return}
   const b=ready.model.box[id];sel.box.set(new THREE.Vector3(b[0],b[4],-b[3]),new THREE.Vector3(b[1],b[5],-b[2])).expandByScalar(.006);sel.visible=!mine.length;need=true;
-  $('c-n').textContent=c.n;$('c-s').textContent=`${c.w} wide × ${c.h} high × ${c.d} deep`;$('c-f').textContent=c.f;$('c-k').textContent='Mark '+c.k+' on the drawings';$('card').hidden=false}
+  $('c-n').textContent=c.n;$('c-s').textContent=c.w?`${c.w} wide × ${c.h} high × ${c.d} deep`:'Exact sizes open after approval and deposit.';$('c-f').textContent=c.f;$('c-k').textContent='Mark '+c.k+' on the drawings';$('card').hidden=false}
  $('card-x').onclick=()=>{$('card').hidden=true;sel.visible=false;need=true};
  (function loop(t){requestAnimationFrame(loop);if(mode==='photo')return;
   if(mode==='model'){step(performance.now());if(anim){const k=Math.min(1,(performance.now()-anim.s)/900),e=k*k*(3-2*k);cam.position.lerpVectors(anim.p,anim.a,e);ctl.target.lerpVectors(anim.t,anim.b,e);need=true;if(k===1)anim=null}ctl.update()}

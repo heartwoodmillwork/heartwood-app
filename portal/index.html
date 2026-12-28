@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<script src="docs.js"></script>
 <title>My project | Heartwood Millwork</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap">
 <style>
@@ -51,6 +52,22 @@ dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}dialog:
 .cmp{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:10px}.cmp textarea{font:400 17px/1.45 Archivo,system-ui,sans-serif;width:100%;min-height:84px;border:1px solid #9aa39d;border-radius:6px;padding:11px;resize:vertical;color:var(--ink);background:#fff}
 .cmp .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.cmp .r .sp{flex:1}.cmp button.alt{background:#fff;color:var(--green)}.cmp .tn{display:flex;gap:8px;flex-wrap:wrap}.cmp .tn img{width:76px;height:58px;object-fit:cover;border-radius:5px;display:block}
 .new{display:inline-block;margin-top:14px;background:var(--gold);color:#18211c;font-weight:600;padding:9px 16px;border-radius:6px;text-decoration:none}
+.back{margin-top:20px}.back button{background:none;border:0;color:var(--green);padding:0;text-decoration:underline;text-underline-offset:3px}
+.home{padding-block:34px 60px}.home h1{font-size:clamp(36px,6vw,56px)}.home>p{margin:6px 0 26px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:18px}
+.pc{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-weight:400}.pc:hover{border-color:var(--green)}
+.pc .im{aspect-ratio:16/9;background:var(--soft);overflow:hidden;display:grid;place-items:center}.pc .im img{width:100%;height:100%;object-fit:cover;display:block}.pc .im svg{width:84px;opacity:.45}
+.pc .tx{padding:15px 17px 17px;display:grid;gap:3px}.pc b{font:700 26px/1.1 var(--serif)}.pc span{color:var(--mut)}.pc .st{color:var(--ink);margin-top:8px}.pc .st i{font-style:normal;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tags em{font-style:normal;font-weight:600;font-size:14px;padding:4px 10px;border-radius:4px;background:#f3e6cd;color:#18211c}
+.appr .in{padding-block:36px 40px}.appr h2,.cli h2{font-size:36px}.ask{border:2px solid var(--gold);border-radius:8px;padding:20px 22px;margin-top:16px}.ask.done{border:1px solid var(--line)}.ask h3{font-size:27px}.ask p{margin:6px 0 0;white-space:pre-wrap;max-width:68ch}.ask .meta{color:var(--mut)}.ask textarea,.cli textarea{font:400 17px/1.45 Archivo,system-ui,sans-serif;width:100%;min-height:84px;border:1px solid #9aa39d;border-radius:6px;padding:11px;color:var(--ink);background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button.alt{background:#fff;color:var(--green)}
+.ans{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.ans li{background:var(--soft);border-radius:6px;padding:10px 14px}.ans q{display:block;quotes:none;margin-top:3px;white-space:pre-wrap}
+.cli{background:#fff}.cli .in{padding-block:36px 44px;border-top:1px solid var(--line)}.cli .in>p{margin:6px 0 16px;color:var(--mut);max-width:68ch}
+.g{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}.g>div:first-child{flex:1 1 260px;overflow-wrap:anywhere}.g small{display:block;color:var(--mut);font-size:15px}.g .row{margin:0}.g button{min-height:44px;padding:0 14px;font-size:15px}.g.no{color:var(--mut)}
+.inv{background:var(--soft);border-radius:8px;padding:20px;display:grid;gap:14px;margin-top:16px;max-width:620px}.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400}.ck input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--green)}
+.mbar{background:#f3e6cd;color:#18211c}.mbar .in{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-block:10px}.mbar span{flex:1 1 260px}.mbar button,.mbar .btn{min-height:44px;padding:0 14px;font-size:15px}.mbar [aria-pressed=false]{background:none;color:var(--green)}
+.grp{font-size:30px;margin:34px 0 14px}.find{max-width:420px;margin-bottom:4px}.tags em.dr{background:#18211c;color:#fff}
+#note{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:13px 20px;border-radius:8px;max-width:min(92vw,520px);z-index:9}
 footer{background:var(--soft);color:var(--mut);font-size:15px}footer .in{padding-block:22px}footer a{color:var(--green)}
 #wait{flex:1;display:grid;place-items:center;color:var(--mut);padding:60px}
 </style></head><body>
@@ -60,11 +77,12 @@ footer{background:var(--soft);color:var(--mut);font-size:15px}footer .in{padding
 <div id="wait" role="status">Opening your project…</div>
 <main id="app" hidden></main>
 <footer><div class="in">Heartwood Millwork, <a href="tel:+17815882034">781-588-2034</a>, <a href="mailto:millworkheartwood@gmail.com">millworkheartwood@gmail.com</a></div></footer>
+<div id="note" role="status" hidden></div>
 <dialog id="dlg"><img id="big" alt="Project photo, enlarged"><button id="dx">Close</button></dialog>
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbwogqmxck3nu3hj4rDHCymybE535RBU017rDK6BALVLkw-Z6dGJnNQYaxG3jfyp2jiKEQ/exec',$=i=>document.getElementById(i),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const KEY='hwPortal';let ses='';try{ses=localStorage.getItem(KEY)||''}catch(e){}
+const MS=new URLSearchParams(location.search).has('owner'),KEY=MS?'hwOwner':'hwPortal';let AS='',FIND='';let ses='';try{ses=localStorage.getItem(KEY)||''}catch(e){}
 const keep=v=>{ses=v;try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
 const call=async(fn,...args)=>{let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,args})});j=await r.json()}catch(e){throw new Error('We could not connect. Check your internet and try again.')}if(!j.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j.res};
 const view=v=>{for(const k of['login','wait','app'])$(k).hidden=k!==v;$('out').hidden=v!=='app'};
@@ -76,31 +94,95 @@ function chat(p){
  const th=E('div',{className:'th'}),ta=E('textarea',{id:'mt',maxLength:3000,placeholder:'Ask a question or tell us something about your project',value:(TX[p.id]||{}).t||''}),er=E('p',{className:'err',hidden:true}),tn=E('div',{className:'tn'}),fi=E('input',{type:'file',accept:'image/*',multiple:true,hidden:true}),go=E('button',{textContent:'Send message'}),at=E('button',{className:'alt',type:'button',textContent:'Add photos',onclick:()=>fi.click()});
  ta.setAttribute('aria-label','Your message');er.setAttribute('role','alert');let ph=[],uid='',last=null,busy=false;
  const fail=e=>{if(/SESSION/.test(e.message)){keep('');view('login');return}er.textContent=e.message;er.hidden=false};
- const list=ms=>{const sig=JSON.stringify(ms);if(sig===last)return;last=sig;th.replaceChildren(...(ms.length?ms.map(m=>{const x=E('div',{className:'m'+(m.side==='client'?' me':'')},E('small',{textContent:(m.side==='client'?'You':m.by+', Heartwood')+', '+day(m.when)+clock(m.when)}));if(m.text)x.append(E('div',{className:'b',textContent:m.text}));if(m.photos.length)x.append(E('div',{className:'phs'},...m.photos.map(k=>pic(p.id,k))));return x}):[E('p',{textContent:'No messages yet. Write the first one below.'})]));th.scrollTop=th.scrollHeight};
+ const list=ms=>{const sig=JSON.stringify(ms);if(sig===last)return;last=sig;th.replaceChildren(...(ms.length?ms.map(m=>{const x=E('div',{className:'m'+(m.side==='client'?' me':'')},E('small',{textContent:(m.mine===false&&m.side==='client'?m.by:m.side==='client'?'You':m.by+', Heartwood')+', '+day(m.when)+clock(m.when)}));if(m.text)x.append(E('div',{className:'b',textContent:m.text}));if(m.photos.length)x.append(E('div',{className:'phs'},...m.photos.map(k=>pic(p.id,k))));return x}):[E('p',{textContent:'No messages yet. Write the first one below.'})]));th.scrollTop=th.scrollHeight};
  const get=async()=>{if(busy||document.hidden||!th.isConnected)return;try{const ms=await call('portalMessages',ses,p.id);if(!busy)list(ms)}catch(e){if(/SESSION/.test(e.message)||last===null)fail(e)}};
  const thumbs=()=>tn.replaceChildren(...ph.map(x=>E('img',{src:'data:image/jpeg;base64,'+x,alt:'Photo to send'})),...(ph.length?[E('button',{className:'alt',type:'button',textContent:'Remove photos',onclick(){ph=[];uid='';thumbs()}})]:[]));
  fi.onchange=async()=>{er.hidden=true;try{for(const f of[...fi.files].slice(0,4-ph.length))ph.push(await small(f));if(fi.files.length>4)throw new Error('You can send up to 4 photos at a time.')}catch(e){fail(e)}fi.value='';uid='';thumbs()};
  ta.oninput=()=>{uid='';TX[p.id]={t:ta.value}};
  go.onclick=async()=>{if(!ta.value.trim()&&!ph.length){fail(new Error('Write a message first.'));return}er.hidden=true;busy=go.disabled=ta.disabled=true;go.textContent='Sending…';uid=uid||Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');
   try{const ms=await call('portalSend',ses,p.id,uid,ta.value,ph);ta.value='';delete TX[p.id];ph=[];uid='';thumbs();list(ms)}catch(e){fail(e)}busy=go.disabled=ta.disabled=false;go.textContent='Send message'};
- const s=E('section',{id:'msgs'},E('div',{className:'in'},E('h2',{textContent:'Messages'}),E('p',{},'Write to our office here. For anything urgent, call ',E('a',{href:'tel:+17815882034',textContent:'781-588-2034'}),'.'),th,E('div',{className:'cmp'},ta,tn,er,E('div',{className:'r'},at,fi,E('span',{className:'sp'}),go))));
+ const s=E('section',{id:'msgs'},E('div',{className:'in'},E('h2',{textContent:'Messages'}),E('p',{},'Write to our office here. For anything urgent, call ',E('a',{href:'tel:+17815882034',textContent:'781-588-2034'}),'.'+(p.role==='company'?' Only '+p.company+' and Heartwood can read this conversation. Your client cannot.':'')),th,E('div',{className:'cmp'},ta,tn,er,E('div',{className:'r'},at,fi,E('span',{className:'sp'}),go))));
  clearInterval(poll);const seen=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){seen.disconnect();get();poll=setInterval(get,45000)}});seen.observe(s);return s}
 const day=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s);return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):s};
-let D,cur=0;
+let D,cur=null;
 const io=new IntersectionObserver(es=>es.forEach(async x=>{if(!x.isIntersecting)return;io.unobserve(x.target);const b=x.target;try{const a=await call('portalAsset',ses,b.dataset.p,b.dataset.k);const u='data:'+a.mime+';base64,'+a.b64;b.replaceChildren(E('img',{src:u,alt:'Photo of your project'}));b.onclick=()=>{$('big').src=u;$('dlg').showModal()}}catch(e){b.textContent='Photo unavailable'}}),{rootMargin:'300px'});
+const note=m=>{const n=$('note');n.textContent=m;n.hidden=false;clearTimeout(note.t);note.t=setTimeout(()=>n.hidden=true,6500)};
+const act=async(b,er,fn,...a)=>{const s=b.closest('section'),B=[...s.querySelectorAll('button')],tx=b.textContent;er.hidden=true;B.forEach(x=>x.disabled=true);b.textContent='One moment…';
+ try{const d=await call(fn,ses,cur,...a);D=d;const y=scrollY;draw();scrollTo(0,y);if(d.warn)note(d.warn);return true}catch(e){if(/SESSION/.test(e.message)){keep('');view('login');return}er.textContent=e.message;er.hidden=false;b.textContent=tx;B.forEach(x=>x.disabled=false)}};
+const errp=()=>{const e=E('p',{className:'err',hidden:true});e.setAttribute('role','alert');return e};
+const mbar=(txt,...k)=>E('div',{className:'mbar',lang:'pt-BR'},E('div',{className:'in'},E('span',{textContent:txt}),...k));
+const card=p=>{
+  const im=E('div',{className:'im'});im.innerHTML=ICO;if(p.has3d){im.dataset.p=p.id;im.dataset.k='render-r2.jpg';cover.observe(im)}
+  const tg=E('div',{className:'tags'}),tag=(s,c)=>tg.append(E('em',{textContent:s,className:c||''}));
+  if(D.master){if(p.draft)tag('Rascunho, cliente não vê','dr');else if(!p.invited)tag('Convite não enviado');if(p.draft3d)tag('3D em rascunho','dr');if(p.updates.some(u=>u.draft))tag('Atualização em rascunho','dr');const a=p.approvals[0];if(a&&a.status==='pending')tag('Esperando aprovação');if(a&&a.status==='changes')tag('Pediu mudanças')}
+  else{if(waits(p))tag('Waiting for your approval');if(p.unread)tag(p.unread>1?p.unread+' new messages':'1 new message')}
+  const x=E('div',{className:'tx'},E('b',{textContent:p.title}),E('span',{textContent:p.address}),E('span',{className:'st'},E('i',{textContent:'Phase: '}),p.phase));if(p.eta)x.append(E('span',{textContent:'Next date: '+p.eta}));if(p.role==='guest')x.append(E('span',{textContent:'Shared by '+p.company}));if(tg.childNodes.length)x.append(tg);
+  return E('button',{className:'pc',onclick(){location.hash=p.id}},im,x)};
+function master(){const a=$('app'),box=E('div'),q=E('input',{type:'search',className:'find',placeholder:'Buscar cliente, endereço ou projeto',value:FIND,ariaLabel:'Buscar projeto',oninput(){FIND=this.value;list()}});
+ const list=()=>{const w=FIND.trim().toLowerCase(),G={};D.projects.filter(p=>[p.client,p.title,p.address,p.id].join(' ').toLowerCase().includes(w)).forEach(p=>(G[p.client]=G[p.client]||[]).push(p));const k=Object.keys(G).sort((x,y)=>x.localeCompare(y));
+  box.replaceChildren(...(k.length?k.flatMap(n=>[E('h2',{className:'grp',textContent:n}),E('div',{className:'cards'},...G[n].map(card))]):[E('p',{textContent:D.projects.length?'Nenhum projeto com essa busca.':'Nenhum projeto no portal ainda. Prepare o primeiro no CRM, aba Portal do cliente.'})]))};
+ clearInterval(poll);AS='';a.replaceChildren(E('section',{className:'home in',lang:'pt-BR'},E('h1',{textContent:'Portal master'}),E('p',{textContent:'Todos os projetos do portal, como cada cliente vê. Aqui você só olha: para mudar algo, use o CRM.'}),q,box));list();view('app')}
+const waits=p=>p.approvals.some(a=>a.can&&!a.mine);
+const names=l=>l.length>1?l.slice(0,-1).join(', ')+' or '+l.at(-1):l[0]||'your team';
+function home(){
+ if(D.master)return master();
+ clearInterval(poll);const a=$('app');a.replaceChildren(E('section',{className:'home in'},E('h1',{textContent:D.name}),E('p',{textContent:'Your projects with Heartwood Millwork'}),E('div',{className:'cards'},...D.projects.map(card))));view('app')}
+const ICO='<svg viewBox="0 0 60 46" fill="none" stroke="#1f3a2e" stroke-width="2" aria-hidden="true"><path d="M3 43V3h54v40zM30 3v40M3 23h54M24 13v4M36 13v4M24 29v4M36 29v4"/></svg>';
+const cover=new IntersectionObserver(es=>es.forEach(async x=>{if(!x.isIntersecting)return;cover.unobserve(x.target);try{const a=await call('portalAsset',ses,x.target.dataset.p,x.target.dataset.k);x.target.replaceChildren(E('img',{alt:'',src:'data:'+a.mime+';base64,'+a.b64}))}catch(e){}}),{rootMargin:'200px'});
+const ST={approved:'Approved',changes:'Changes requested',pending:'Waiting'};
+function asks(p){
+ const s=E('section',{className:'appr'},E('div',{className:'in'},E('h2',{textContent:'Approvals'}))),box=s.firstChild,guest=p.role==='guest',co=p.role==='company';
+ for(const a of p.approvals){const er=errp(),open=a.status==='pending'&&!a.old,c=E('div',{className:'ask'+(open?'':' done')},E('h3',{textContent:a.title}));box.append(c);
+  if(a.text)c.append(E('p',{textContent:a.text}));
+  const mt=a.status!=='pending'?ST[a.status]+' on '+day(a.closed)+(a.old?'. The design was updated after this.':''):a.old?'The design was updated after this request. We will send you a new one.':'Requested on '+day(a.when)+(!guest&&!a.can?'. '+names(a.approvers)+' gives the final answer.':'');c.append(E('p',{className:'meta',textContent:mt}));
+  if(a.answers.length)c.append(E('ul',{className:'ans'},...a.answers.map(x=>{const l=E('li',{},E('b',{textContent:x.name+(co&&x.role==='guest'?' (your client)':'')}),(x.ok?' approved':' asked for changes')+' on '+day(x.when));if(x.note)l.append(E('q',{textContent:x.note}));return l})));
+  if(!open)continue;
+  if(a.can){const w=E('div',{hidden:true},E('textarea',{maxLength:2000,placeholder:'What would you like to change?',ariaLabel:'What would you like to change?'}),E('div',{className:'row'},E('button',{textContent:'Send my changes',onclick(){act(this,er,'portalApprove',a.uid,false,w.querySelector('textarea').value)}}),E('button',{className:'alt',textContent:'Cancel',onclick(){w.hidden=true;R.hidden=false}})));w.style.marginTop='14px';
+   const R=E('div',{className:'row'},E('button',{hidden:a.mine==='approved',textContent:a.mine?'I approve now':'Approve',onclick(){if(confirm('Approve "'+a.title+'"?'+(guest?'':' Heartwood will move ahead with this version.')))act(this,er,'portalApprove',a.uid,true,'').then(k=>k&&note('Thank you. Your answer was sent.'))}}),E('button',{className:'alt',textContent:'Ask for changes',onclick(){R.hidden=true;w.hidden=false;w.querySelector('textarea').focus()}}));
+   if(guest)c.append(E('p',{className:'meta',textContent:(a.mine?'You can still change your answer. ':'')+'Your answer goes to '+p.company+' and Heartwood Millwork. '+p.company+' gives the final approval.'}));c.append(R,w)}
+  if(co){const ok=p.guests.some(g=>g.on&&g.approve);c.append(a.shared?E('p',{className:'meta',textContent:'Your client can see and answer this too.'}):E('div',{className:'row'},E('button',{className:'alt',textContent:ok?'Ask my client to approve too':'Invite my client to approve',onclick(){ok?act(this,er,'portalApprShare',a.uid).then(k=>k&&!D.warn&&note('Sent. Your client got an email.')):invite(true)}})))}
+  c.append(er)}
+ return s}
+let openInv=false;
+function invite(ap){openInv=true;draw();const f=$('inv');f.ap.checked=ap||f.ap.checked;f.scrollIntoView({block:'center'});f.nm.focus({preventScroll:true})}
+function clients(p){
+ const er=errp(),s=E('section',{className:'cli',id:'client'},E('div',{className:'in'},E('h2',{textContent:'Share with your client'}),E('p',{textContent:'Give your client their own access to this project only. They see the 3D view, the drawings and the current phase. They never see your messages with Heartwood or your other projects.'}))),b=s.firstChild;
+ for(const g of p.guests){const see=[g.approve?'can approve':'view only',g.updates?'sees shop photos and updates':''].filter(Boolean).join(', ');
+  b.append(E('div',{className:'g'+(g.on?'':' no')},E('div',{},E('b',{textContent:g.name}),E('small',{textContent:g.email}),E('small',{textContent:g.on?see[0].toUpperCase()+see.slice(1)+'. '+(g.seen?'Last visit '+day(g.seen)+'.':'Has not signed in yet.'):'Access removed.'})),
+   E('div',{className:'row'},...(g.on?[E('button',{className:'alt',textContent:g.approve?'Make view only':'Let them approve',onclick(){act(this,er,'portalGuestSet',g.pid,{approve:!g.approve})}}),E('button',{className:'alt',textContent:g.updates?'Hide shop updates':'Show shop updates',onclick(){act(this,er,'portalGuestSet',g.pid,{updates:!g.updates})}}),E('button',{className:'alt',textContent:'Send again',onclick(){act(this,er,'portalGuestSet',g.pid,{resend:true}).then(k=>k&&note('Invitation sent to '+g.email+'.'))}}),E('button',{className:'alt',textContent:'Remove access',onclick(){if(confirm('Remove access for '+g.name+'?'))act(this,er,'portalGuestSet',g.pid,{on:false})}})]:[E('button',{className:'alt',textContent:'Give access again',onclick(){act(this,er,'portalGuestSet',g.pid,{on:true})}})]))))}
+ if(openInv){const ck=(n,x,v)=>E('label',{className:'ck'},E('input',{type:'checkbox',name:n,checked:v}),E('span',{textContent:x})),go=E('button',{textContent:'Send invitation'}),f=E('form',{className:'inv',id:'inv'},E('label',{},'Client name',E('input',{name:'nm',maxLength:80,required:true,autocomplete:'off'})),E('label',{},'Client email',E('input',{name:'em',type:'email',maxLength:120,required:true,autocomplete:'off'})),ck('ap','They can approve or ask for changes. You still give the final approval.',true),ck('up','They can see shop photos and progress updates.',false),E('div',{className:'row'},go,E('button',{type:'button',className:'alt',textContent:'Cancel',onclick(){openInv=false;draw()}})));
+  f.onsubmit=e=>{e.preventDefault();const m=f.em.value.trim();openInv=false;act(go,er,'portalGuestAdd',{name:f.nm.value,email:m,approve:f.ap.checked,updates:f.up.checked}).then(k=>{if(!k)openInv=true;else if(!D.warn)note('Invitation sent to '+m+'.')})};b.append(f)}
+ else b.append(E('div',{className:'row'},E('button',{textContent:p.guests.length?'Invite another person':'Invite my client',onclick(){invite(false)}})));
+ b.append(er);return s}
+function files(p){
+ const er=errp(),s=E('section',{className:'cli'},E('div',{className:'in'},E('h2',{textContent:'Documents'}),E('p',{textContent:p.released?'Your complete drawings are open.':p.role==='guest'?'You can download a preliminary copy of the drawings. For the complete set, ask '+p.company+'.':'Before approval and deposit you get preliminary copies with a watermark. After that, the complete drawings open here.'}))),b=s.firstChild;
+ const row=(n,t,k)=>b.append(E('div',{className:'g'},E('div',{},E('b',{textContent:n}),E('small',{textContent:t})),k||''));
+ if(p.has3d)row('Project drawings',p.released?'Complete, with sizes':'Preliminary, overall sizes only',E('a',{className:'btn',href:'view.html?'+(MS?'owner&':'')+'pdf=1&p='+encodeURIComponent(p.id),textContent:'Open and download'}));
+ for(const d of p.docs)row(d.name,{full:'PDF',preview:'Preliminary, with watermark',locked:'Opens after approval and deposit'}[d.state],d.state==='locked'?null:E('button',{className:'alt',textContent:'Download PDF',async onclick(){er.hidden=true;const k=this;if(!await HW.ask(d.state!=='preview'))return;k.disabled=true;k.textContent='One moment…';try{const r=await call('portalDoc',ses,p.id,d.uid,true);HW.save(HW.b64(r.b64,'application/pdf'),r.name)}catch(e){er.textContent=e.message;er.hidden=false}k.disabled=false;k.textContent='Download PDF'}}));
+ b.append(er);return s}
 function draw(){
- const p=D.projects[cur],i=p.phases.indexOf(p.phase),a=$('app');a.replaceChildren();
- if(D.projects.length>1)a.append(E('div',{className:'in'},E('div',{className:'pick'},...D.projects.map((q,k)=>{const b=E('button',{textContent:q.title,onclick(){cur=k;draw()}});b.setAttribute('aria-pressed',k===cur);return b}))));
- a.append(E('section',{className:'hero in'},E('h1',{textContent:p.title}),E('p',{textContent:[p.address,D.name].filter(Boolean).join(', for ')}),...(p.unread?[E('a',{className:'new',href:'#msgs',textContent:p.unread>1?p.unread+' new messages':'1 new message'})]:[])));
+ const many=D.projects.length>1||!!D.master,p=D.projects.find(q=>q.id===cur)||(many?null:D.projects[0]);if(!p){cur=null;home();return}cur=p.id;
+ const i=p.phases.indexOf(p.phase),a=$('app'),guest=p.role==='guest';a.replaceChildren();
+ if(D.master){const co=!!p.company,see=async v=>{AS=v;await load()},V='view.html?owner&p='+encodeURIComponent(p.id);
+  a.append(mbar(p.draft?'Rascunho: o cliente ainda não vê este projeto.':'Você está vendo como '+(guest?'o cliente de '+p.company:p.client)+' vê.',...(co?[E('button',{textContent:p.company,ariaPressed:String(!guest),onclick(){see('')}}),E('button',{textContent:'Cliente dela',ariaPressed:String(guest),onclick(){see('convidado')}})]:[]),...(p.draft3d?[E('a',{className:'btn',href:V+'&draft=1',textContent:'Ver 3D em rascunho'})]:[]),E('a',{className:'btn',href:'../?lead='+encodeURIComponent(p.id)+'&t=portal',textContent:'Abrir no CRM'})))}
+ if(many)a.append(E('div',{className:'in back'},E('button',{textContent:D.master?'Todos os projetos':'All projects',onclick(){location.hash=''}})));
+ a.append(E('section',{className:'hero in'},E('h1',{textContent:p.title}),E('p',{textContent:guest?[p.address,'shared with you by '+p.company].filter(Boolean).join(', '):[p.address,p.company||D.name].filter(Boolean).join(', for ')}),...(p.unread?[E('a',{className:'new',href:'#msgs',onclick(e){e.preventDefault();$('msgs').scrollIntoView({behavior:'smooth'})},textContent:p.unread>1?p.unread+' new messages':'1 new message'})]:[])));
  const big=E('div',{className:'big'},E('div',{},E('span',{textContent:'Current phase'}),E('strong',{textContent:p.phase})));if(p.eta)big.append(E('div',{},E('span',{textContent:'Next date'}),E('strong',{textContent:p.eta})));
  a.append(E('section',{className:'now'},E('div',{className:'in'},big,E('ol',{className:'ph'},...p.phases.map((x,k)=>{const l=E('li',{textContent:x,className:k<i||(k===i&&k===p.phases.length-1)?'d':k===i?'c':''});if(k===i)l.setAttribute('aria-current','step');return l})))));
- if(p.has3d)a.append(E('section',{className:'three'},E('div',{className:'in'},E('div',{},E('h2',{textContent:'See it in 3D'}),E('p',{textContent:'Realistic picture, 360 view, 3D model, drawings and what changed.'})),E('a',{className:'btn',href:'view.html?p='+encodeURIComponent(p.id),textContent:'Open the 3D view'}))));
- const u=E('section',{className:'ups in'},E('h2',{textContent:'Updates'}));if(!p.updates.length)u.append(E('p',{textContent:'Your first update will show up here, and we will email you when it does.'}));
- for(const x of p.updates){const c=E('div',{},E('h3',{textContent:x.phase}));if(x.text)c.append(E('p',{textContent:x.text}));if(x.photos.length){c.append(E('div',{className:'phs'},...x.photos.map(k=>pic(p.id,k))))}u.append(E('article',{className:'up'},E('time',{textContent:day(x.when)}),c))}
- a.append(chat(p),u);view('app')}
-async function load(){view('wait');try{D=await call('portalData',ses);draw()}catch(e){if(/SESSION/.test(e.message)){keep('');view('login')}else{$('wait').replaceChildren(E('div',{},E('p',{textContent:e.message}),E('button',{textContent:'Try again',onclick:load})))}}}
-$('f').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;$('go').disabled=true;$('go').textContent='Opening…';try{keep((await call('portalLogin',$('em').value,$('cid').value)).session);await load()}catch(x){$('err').textContent=x.message;$('err').hidden=false}$('go').disabled=false;$('go').textContent='Open my project'};
-$('out').onclick=()=>{keep('');location.reload()};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+ if(p.has3d)a.append(E('section',{className:'three'},E('div',{className:'in'},E('div',{},E('h2',{textContent:'See it in 3D'}),E('p',{textContent:'Realistic picture, 360 view, 3D model, drawings and what changed.'})),E('a',{className:'btn',href:'view.html?'+(MS?'owner&':'')+'p='+encodeURIComponent(p.id),textContent:'Open the 3D view'}))));
+ if(p.approvals.length)a.append(asks(p));
+ const u=E('section',{className:'ups in'},E('h2',{textContent:'Updates'}));if(!p.updates.length)u.append(E('p',{textContent:'Your first update will show up here'+(guest?'.':', and we will email you when it does.')}));
+ for(const x of p.updates){const c=E('div',{},E('h3',{textContent:x.phase}));if(x.draft)c.prepend(E('div',{className:'tags',style:'margin:0 0 6px'},E('em',{className:'dr',textContent:'Rascunho, cliente não vê'})));if(x.text)c.append(E('p',{textContent:x.text}));if(x.photos.length){c.append(E('div',{className:'phs'},...x.photos.map(k=>pic(p.id,k))))}u.append(E('article',{className:'up'},E('time',{textContent:day(x.when)}),c))}
+ if(p.has3d||p.docs.length)a.append(files(p));
+ if(p.role==='company')a.append(clients(p));
+ if(guest)clearInterval(poll);else a.append(chat(p));
+ if(!guest||p.updates.length)a.append(u);view('app')}
+const go=()=>{const h=decodeURIComponent(location.hash.slice(1)),n=D&&D.projects.some(q=>q.id===h)?h:null;return n!==cur&&(cur=n,openInv=false,true)};
+addEventListener('hashchange',()=>{if(D&&go()){draw();scrollTo(0,0)}});
+async function load(){view('wait');try{D=await call('portalData',ses,AS);go();draw()}catch(e){if(/SESSION/.test(e.message)){keep('');view('login')}else{$('wait').replaceChildren(E('div',{},E('p',{textContent:e.message}),E('button',{textContent:'Try again',onclick:load})))}}}
+$('f').onsubmit=async e=>{e.preventDefault();$('err').hidden=true;$('go').disabled=true;$('go').textContent='Opening…';try{keep((await(MS?call('portalMaster',$('cid').value):call('portalLogin',$('em').value,$('cid').value))).session);await load()}catch(x){$('err').textContent=x.message;$('err').hidden=false}$('go').disabled=false;$('go').textContent=MS?'Entrar':'Open my project'};
+if(MS){document.title='Portal master | Heartwood';const f=$('f');f.lang='pt-BR';f.querySelector('h1').textContent='Portal master';f.querySelectorAll('p')[0].textContent='Entre com o PIN do office para ver todos os projetos como os clientes veem.';$('em').required=false;$('em').parentNode.hidden=true;$('cid').parentNode.firstChild.data='PIN do office';$('cid').type='password';$('cid').placeholder='';$('go').textContent='Entrar';f.lastElementChild.hidden=true}
+$('out').onclick=()=>{keep('');location.href=MS?'./?owner':'./'};$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 ses?load():view('login');
 }
 </script></body></html>
