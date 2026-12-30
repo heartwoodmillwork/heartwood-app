@@ -174,7 +174,7 @@
     <option>Finish Carpentry</option>
   </select>
   <button class="ghost" id="refreshBtn" title="Atualizar">⟳</button>
-  <button type="button" id="masterBtn" class="ghost hidden" data-po="master">Portal master</button><button class="ghost" id="logoutBtn" title="Sair">Sair</button>
+  <button type="button" id="masterBtn" class="ghost hidden" data-po="master">Portal master</button><button type="button" id="subsBtn" class="ghost hidden">Subcontractors</button><button class="ghost" id="logoutBtn" title="Sair">Sair</button>
 </header>
 <main id="board"><p style="padding:20px">Carregando…</p></main>
 </div>
@@ -188,8 +188,8 @@
       <button class="primary" id="saveBtn">Salvar</button>
       <button id="closeBtn">✕</button>
     </div>
-    <div class="ptabs hidden" id="ptabs"><button type="button" data-pt="lead" class="on">📋 Lead</button><button type="button" data-pt="job">🔨 Trabalho</button><button type="button" data-pt="portal">👤 Portal do cliente</button></div>
-    <div class="hidden" id="tabPortal"></div>
+    <div class="ptabs hidden" id="ptabs"><button type="button" data-pt="lead" class="on">📋 Lead</button><button type="button" data-pt="job">🔨 Trabalho</button><button type="button" data-pt="portal">👤 Portal do cliente</button><button type="button" data-pt="subs">🔧 Subs</button></div>
+    <div class="hidden" id="tabPortal"></div><div class="hidden" id="tabSubs"></div>
     <div class="sec" id="formSec"><div class="grid" id="form"></div></div>
     <div id="extra">
       <div id="tabJob" class="hidden">
@@ -1263,7 +1263,7 @@ function doLogin() {
   run('checkPin', pin).then(function () {
     S.pin = pin; S.user = name; store('hwPin', pin); store('hwUser', name);
     $('#login').classList.add('hidden'); $('#loginPin').value = '';
-    load().then(function () { if (S.cur && S.tab === 'portal') PORTAL.open(S.cur); });
+    load().then(function () { if (S.cur && S.tab === 'portal') PORTAL.open(S.cur); if (S.cur && S.tab === 'subs') SUBS.open(S.cur); });
   }).catch(function (e) { $('#loginMsg').textContent = (e && e.message) || 'Erro'; })
     .finally(function () { $('#loginBtn').disabled = false; });
 }
@@ -1271,8 +1271,8 @@ function doLogin() {
 /* ---------- Board ---------- */
 function load() {
   return api('getBoard').then(function (d) {
-    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; $('#logoutBtn').textContent = 'Sair (' + (S.role === 'office' ? 'office' : 'equipe') + ')'; $('#masterBtn').classList.toggle('hidden', S.role !== 'office'); render(); MSG.pending();
-    if (BOOT.leadId && !S.opened) { S.opened = true; if (/[?&]t=portal(&|$)/.test(location.search)) S.tab = 'portal'; openLead(BOOT.leadId); }
+    S.leads = d.leads; S.stages = d.stages; S.cats = d.cats; S.templates = d.templates; S.role = d.role || 'team'; $('#logoutBtn').textContent = 'Sair (' + (S.role === 'office' ? 'office' : 'equipe') + ')'; $('#masterBtn').classList.toggle('hidden', S.role !== 'office'); render(); MSG.pending(); SUBS.pending();
+    if (BOOT.leadId && !S.opened) { S.opened = true; if (/[?&]t=portal(&|$)/.test(location.search)) S.tab = 'portal'; if (/[?&]t=subs(&|$)/.test(location.search)) S.tab = 'subs'; openLead(BOOT.leadId); }
   });
 }
 function urgClass(u) { return { 'Alta': 'alta', 'Média': 'media', 'Baixa': 'baixa' }[u] || ''; }
@@ -1503,8 +1503,9 @@ function setTab(t) {
   S.tab = t;
   [].forEach.call(document.querySelectorAll('#ptabs button'), function (b) { b.classList.toggle('on', b.dataset.pt === t); });
   $('#formSec').classList.toggle('hidden', t !== 'lead'); $('#tabLead').classList.toggle('hidden', t !== 'lead'); $('#tabJob').classList.toggle('hidden', t !== 'job');
-  $('#extra').classList.toggle('hidden', !S.cur || t === 'portal'); $('#tabPortal').classList.toggle('hidden', t !== 'portal');
+  $('#extra').classList.toggle('hidden', !S.cur || t === 'portal' || t === 'subs'); $('#tabSubs').classList.toggle('hidden', t !== 'subs'); $('#tabPortal').classList.toggle('hidden', t !== 'portal');
   if (t === 'portal' && S.cur) PORTAL.open(S.cur);
+  if (t === 'subs' && S.cur) SUBS.open(S.cur);
   if (t === 'job' && S.cur) loadRooms();
 }
 
@@ -1962,6 +1963,7 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(function () { if (S.pin && !S.cur && !document.hidden) load(); }, 60000);
 });
 </script>
+<script src="subs.js?v=1"></script>
 <script>
 /* Evita que o preenchimento automático do Chrome coloque o nome do login na busca e esconda os leads */
 (function(){
